@@ -28,7 +28,9 @@ Hosting: Vercel project `townland`, connected to this repo. Every push to `main`
 - "How to play" is the `?` button in the header (a `<dialog>`); keep it in step with the scoring rules.
 
 ## Content rules (keep these)
-- Every place is verified against logainm.ie / townlands.ie: names, centrepoint and meaning (logainm explanatory note or Ordnance Survey Name Book gloss). Never construct a meaning from the word parts. `src` records the page used.
+- Townlands, villages and landmarks are verified against logainm.ie / townlands.ie: names, centrepoint and meaning (logainm explanatory note or Ordnance Survey Name Book gloss). `src` records the page used.
+- Cities and towns (`k` of `city` or `town`) may instead use a well-documented meaning from another reputable source, for now: logainm.ie's pages sit behind a bot check and there is no API key yet. Use two sources that agree (for example Britannica and a Wikipedia etymology section with its own citation) and list them in `src`. If the sources say the meaning is uncertain or disputed, pick a different place. Go back to logainm for these once there is a key.
+- Never construct a meaning from the word parts, for any kind of place.
 - Fun facts must be sourced and paraphrased. Nothing about violence after 1923.
 - Final-question rarity points are estimates until real answer counts exist.
 
