@@ -20,6 +20,7 @@ Hosting: Vercel project `townland`, connected to this repo. Every push to `main`
 - Imagery is CC BY-NC-SA 4.0: non-commercial only. A commercial licence from EOX is needed before the game is monetised.
 - The attribution line under the map is required. Keep it visible wherever the map is.
 - Use the 2018 layer or later; the 2016 one has a cloud stripe over Ireland. 2023 has cloud over Mayo, which is why this uses 2024.
+- Touch gestures: on touch screens a one-finger swipe over the map scrolls the page and two fingers move and zoom the map (MapLibre cooperative gestures). Only while guessing, and only once the player has zoomed in past the opening view, does one finger drag the map; `gestures()` in `index.html` switches between the two. Mouse drag and wheel zoom are unaffected.
 - The layout keeps header, clue, map and the action button on one phone screen. Check a 390×664 viewport after changing anything above the map.
 
 ## Content rules (keep these)

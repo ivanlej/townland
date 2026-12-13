@@ -59,6 +59,8 @@ header h1{font-size:30px}
 .mk.sm{width:12px;height:12px;border-width:2px}
 .mlabel.below{bottom:auto;top:calc(100% + 5px)}
 .mlabel{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);white-space:nowrap;font:600 14px Inter,system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 3px #000}
+/* MapLibre's "use two fingers" notice, as a small pill instead of a full overlay. */
+.maplibregl-cooperative-gesture-screen{inset:auto 8px 8px 8px;background:#000b;border-radius:10px;padding:8px 12px;font:600 13px/1.3 Inter,system-ui,sans-serif;text-align:center;transition:opacity .4s 1.2s}
 .attr{font-size:11px;line-height:1.35;color:var(--soft);margin:-4px 2px 0}
 .attr a{color:inherit}
 
@@ -141,7 +143,7 @@ header h1{font-size:24px}.card{padding:8px 12px}.big{font-size:26px}.mean,.fact{
 </div>
 </div>
 
-<p class="small foot">Pinch or use + and − to zoom; drag to move. A new set every day, checked the night before against logainm.ie and townlands.ie. Final-round rarity is an estimate until real players’ answers are counted.</p>
+<p class="small foot">Pinch, or use + and −, to zoom the map. Zoomed out, a swipe scrolls the page; once you’ve zoomed in, drag to move the map. A new set every day, checked the night before against logainm.ie and townlands.ie. Final-round rarity is an estimate until real players’ answers are counted.</p>
 </div>
 <script type="module">
 import * as maplibregl from "./vendor/maplibre-gl.mjs";
@@ -165,7 +167,11 @@ const ms=n=>still?0:n;
 const EMPTY={type:"FeatureCollection",features:[]};
 const TILES=new URL("tiles/",document.baseURI).href+"{z}/{x}/{y}.jpg",TILE=devicePixelRatio>1.5?128:256;
 const LOOK={"raster-fade-duration":ms(250),"raster-contrast":.12,"raster-brightness-min":.04,"raster-saturation":.1};
-let map=null,markers=[];
+// Touch screens: a one-finger swipe over the map scrolls the page, as it would over
+// a picture, and two fingers move and zoom the map. Once the player has zoomed in
+// to place a guess, one finger drags the map instead (see gestures()).
+const touchy=matchMedia("(pointer: coarse)").matches;
+let map=null,markers=[],homeZ=0;
 try{
 map=new maplibregl.Map({container:"map",attributionControl:false,
 style:{version:8,
@@ -182,10 +188,12 @@ layers:[
 {id:"line-case",type:"line",source:"lines",paint:{"line-color":"#000","line-opacity":.55,"line-width":4.5},layout:{"line-cap":"round"}},
 {id:"line",type:"line",source:"lines",paint:{"line-color":"#fff","line-width":2,"line-dasharray":[2,2]}}]},
 bounds:IRELAND,fitBoundsOptions:{padding:10},maxBounds:MAP_BOUNDS,maxZoom:10.5,
-dragRotate:false,pitchWithRotate:false,touchPitch:false,renderWorldCopies:false,clickTolerance:6});
+dragRotate:false,pitchWithRotate:false,touchPitch:false,renderWorldCopies:false,clickTolerance:6,
+cooperativeGestures:touchy,locale:{"CooperativeGesturesHandler.MobileHelpText":"Use two fingers to move and zoom the map"}});
 window.townlandMap=map; // handy for debugging and tests
 map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
 map.on("click",e=>place([e.lngLat.lng,e.lngLat.lat]));
+map.on("moveend",gestures);
 // Keyboard: arrows and +/- move the map; Enter or Space guesses at its centre.
 map.getCanvas().addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();const c=map.getCenter();place([c.lng,c.lat]);if(guess)go.focus()}});
 // Keep the map no wider than the tile coverage allows, so all of Ireland fits.
@@ -194,7 +202,8 @@ new ResizeObserver(clamp).observe(mapbox);
 
 function clamp(){const w=mapbox.classList.contains("short")?"":Math.round(mapbox.clientHeight*1.3)+"px";if(mapbox.style.maxWidth!==w)mapbox.style.maxWidth=w}
 const fit=(b,o={})=>{if(!map)return;clamp();map.resize();map.fitBounds(b,{padding:40,duration:ms(600),...o})};
-const home=()=>fit(IRELAND,{padding:10,duration:0});
+const home=()=>{fit(IRELAND,{padding:10,duration:0});if(map)homeZ=map.getZoom();gestures()};
+function gestures(){if(!map||!touchy)return;const free=!locked&&!$("clue").hidden&&map.getZoom()>homeZ+.25,co=map.cooperativeGestures;if(free===co.isEnabled())free?co.disable():co.enable()}
 function setLines(pairs){if(!map)return;const fc={type:"FeatureCollection",features:pairs.map(([a,b])=>({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[a,b]}}))};const s=map.getSource("lines");if(s)s.setData(fc);else map.once("load",()=>map.getSource("lines").setData(fc))}
 function mark(ll,cls,label,below){if(!map)return;const e=document.createElement("div");e.className="mk "+cls;if(label){const l=document.createElement("span");l.className="mlabel"+(below?" below":"");l.textContent=label;e.appendChild(l)}markers.push(new maplibregl.Marker({element:e}).setLngLat(ll).addTo(map))}
 function clearMarks(){markers.forEach(m=>m.remove());markers=[];setLines([])}
@@ -220,7 +229,7 @@ $("hintb").addEventListener("click",()=>{hint=true;$("hintb").hidden=true;$("cou
 go.addEventListener("click",()=>{
 if(!locked){
 if(!guess)return;
-locked=true;const t=cur(),truth=[t.lo,t.la];
+locked=true;gestures();const t=cur(),truth=[t.lo,t.la];
 const d=km(guess[1],guess[0],t.la,t.lo);let s=Math.round(100*Math.exp(-d/35));if(hint)s=Math.round(s/2);
 scores.push(s);played.push({guess,truth,n:t.n});
 $("step").textContent=d<1?"Spot on":`${Math.round(d)} km away${hint?' · hint used':''}`;$("steprow").classList.add("done");
