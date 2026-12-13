@@ -25,6 +25,7 @@ Hosting: Vercel project `townland`, connected to this repo. Every push to `main`
 - Use the 2018 layer or later; the 2016 one has a cloud stripe over Ireland. 2023 has cloud over Mayo, which is why this uses 2024.
 - Touch gestures: one finger drags the map, a tap places the guess, two fingers pinch to zoom. The page itself never scrolls, so the map has no scroll to fight with. (An earlier version made a one-finger swipe scroll the page; the owner asked for that to be undone.)
 - Layout: the map fills the window under a slim header. In portrait the clue card floats over the top of the map and the result card and action button over the bottom; `pads()` in `index.html` pads every map fit so the target sits in the clear area between them. When the window is wider than 4:5 (landscape phones, desktop) the cards sit in a column on the left and the map is kept no wider than 1.3× its height, because the tiles cover a fixed area. Check 390×664, 320×500, 750×340 and a desktop size after changing the layout: the action button must always be on screen.
+- The end-of-day card covers half the map on a phone, so it folds to a slim bar (score and a "Show result" button) from its "See the map" button or a tap on the map; `fold()` refits the map to the day's guesses each time.
 - "How to play" is the `?` button in the header (a `<dialog>`); keep it in step with the scoring rules.
 
 ## Content rules (keep these)

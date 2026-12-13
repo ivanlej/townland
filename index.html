@@ -87,6 +87,12 @@ header h1{font-size:24px}
 .tiers span:last-child{text-align:right}
 .share{white-space:pre-wrap;font-size:15px;background:var(--sea);border-radius:12px;padding:8px 12px;margin:8px 0}
 .end .bar button{box-shadow:none}
+#total{font-size:44px}
+/* Folded, the end card is one slim row (score and a button), so the whole journey shows. */
+.end.folded{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+.end.folded .step{order:2;min-height:0}
+.end.folded #endlab,.end.folded #endmore{display:none}
+.end.folded #total{font-size:30px}
 .small{font-size:13px;color:var(--soft)}
 dialog{border:0;border-radius:16px;padding:16px 18px;max-width:min(92vw,440px);background:var(--card);color:var(--ink);box-shadow:var(--lift)}
 dialog::backdrop{background:#0009}
@@ -146,11 +152,13 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 </section>
 
 <section class="card end" id="end" hidden>
-<div class="step">Today’s journey</div>
-<div class="pts" id="total" style="font-size:44px"></div>
+<div class="step"><span id="endlab">Today’s journey</span><button class="ghost" id="fold" aria-expanded="true" aria-controls="endmore">See the map</button></div>
+<div class="pts" id="total"></div>
+<div id="endmore">
 <div class="share" id="share"></div>
 <div class="bar"><button class="main" id="copy">Copy result</button><button class="ghost" id="again">Play yesterday’s</button></div>
 <p class="small" id="copied" aria-live="polite" style="margin:6px 0 0"></p>
+</div>
 </section>
 
 <div class="bar" id="actbar"><button class="main" id="go" disabled>Tap the map to guess</button></div>
@@ -225,7 +233,8 @@ bounds:IRELAND,fitBoundsOptions:{padding:10},maxBounds:MAP_BOUNDS,maxZoom:10.5,
 dragRotate:false,pitchWithRotate:false,touchPitch:false,renderWorldCopies:false,clickTolerance:6});
 window.townlandMap=map; // handy for debugging and tests
 map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
-map.on("click",e=>place([e.lngLat.lng,e.lngLat.lat]));
+// At the end a tap on the map folds the result card away, where it floats over the map.
+map.on("click",e=>{const c=$("end");if(!c.hidden){if(!SIDE.matches&&!c.classList.contains("folded"))fold(true);return}place([e.lngLat.lng,e.lngLat.lat])});
 // Keyboard: arrows and +/- move the map; Enter or Space guesses at its centre.
 map.getCanvas().addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();const c=map.getCenter();place([c.lng,c.lat]);if(guess)go.focus()}});
 }catch(e){map=null;$("map").innerHTML='<p class="nomap">The satellite map couldn’t start. It needs WebGL, which this browser has switched off or doesn’t support.</p>'}
@@ -335,8 +344,12 @@ $("again").hidden=ki<=0;$("copied").textContent="";
 clearMarks();outline(null);
 setLines(played.map(p=>[p.guess,p.truth]));
 played.forEach(p=>{mark(p.guess,"guess sm");mark(p.truth,"truth sm",p.n)});
-fit(box(played.flatMap(p=>[p.guess,p.truth])),{top:40,bottom:20,left:60,right:100},{maxZoom:9});
+fold(false);
 }
+// The end card folds down to a slim bar so the map of the day's guesses can be seen and explored.
+function fold(on){$("end").classList.toggle("folded",on);$("fold").textContent=on?"Show result":"See the map";$("fold").setAttribute("aria-expanded",String(!on));
+if(played.length)fit(box(played.flatMap(p=>[p.guess,p.truth])),{top:40,bottom:20,left:60,right:100},{maxZoom:9})}
+$("fold").addEventListener("click",()=>fold(!$("end").classList.contains("folded")));
 $("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copied").textContent="Copied."}catch(e){$("copied").textContent="Couldn’t copy — select the text above instead."}});
 $("again").addEventListener("click",()=>{if(ki<=0)return;set=1;load(ki-1)});
 $("helpb").addEventListener("click",()=>$("help").showModal());
