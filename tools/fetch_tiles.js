@@ -8,15 +8,19 @@
 // Behind a proxy, Node's fetch needs NODE_USE_ENV_PROXY=1 (Node >= 22.21).
 // Tiles already on disk are skipped, so a rerun only fetches what is missing.
 //
-// Keep LEVELS in step with MAP_BOUNDS and IRELAND in index.html. The map can't
+// Keep LEVELS in step with MAP_BOUNDS, SAT_BOUNDS and IRELAND in index.html. The map can't
 // leave MAP_BOUNDS, and each source there carries its own bounds, so every tile
 // the page can ask for is on disk.
 const fs = require('fs');
 const path = require('path');
 
 const LEVELS = [
-  // Everything the map can show: Ireland plus the sea and coasts around it.
-  { zmin: 5, zmax: 10, west: -13, south: 50.5, east: -3.5, north: 56.2 },
+  // The whole area the map can show (MAP_BOUNDS), at the zooms used for the
+  // opening view. It is tall so that, on a phone, all of Ireland fits between
+  // the clue card over the top of the map and the button over the bottom.
+  { zmin: 5, zmax: 8, west: -13, south: 49.4, east: -3.5, north: 57.2 },
+  // Ireland plus the sea and coasts around it (SAT_BOUNDS), zoomed in.
+  { zmin: 9, zmax: 10, west: -13, south: 50.5, east: -3.5, north: 56.2 },
   // One sharper level over the island only, for the zoomed-in result view.
   { zmin: 11, zmax: 11, west: -10.7, south: 51.35, east: -5.35, north: 55.45 },
 ];

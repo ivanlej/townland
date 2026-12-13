@@ -3,11 +3,11 @@
 "days": {
 "2026-12-13": {
  "townlands": [
-  {"n":"Muckross","ga":"Mucros","m":"pig promontory","c":"Kerry","la":52.0194,"lo":-9.5213,"f":"Muckross House was given to the nation in 1932 and became the heart of Killarney National Park.","src":"logainm.ie/en/23733"},
-  {"n":"Ballinamuck","ga":"Béal Átha na Muc","m":"ford-mouth of the pigs","c":"Longford","la":53.8656,"lo":-7.7211,"f":"Scene of a bloody battle between Crown forces and rebels in September 1798.","src":"longfordlibrary.ie placenames; Irish Grid N184907"},
-  {"n":"Newgrange","ga":"An Ghráinseach Nua","m":"the new grange (monastic farm)","c":"Meath","la":53.694,"lo":-6.4789,"f":"The townland is named after a monastic farm, not the passage tomb it's famous for.","src":"logainm.ie/en/38473"},
-  {"n":"Gortahork","ga":"Gort an Choirce","m":"field of the oats","c":"Donegal","la":55.1195,"lo":-8.1357,"f":"A Gaeltacht village — Gort an Choirce is its only official name.","src":"logainm.ie/en/14446"},
-  {"n":"Kylemore","ga":"Coill Mhór","m":"great wood","c":"Galway","la":53.5486,"lo":-9.8283,"f":"One of the biggest townlands in Ireland — 14th largest by area.","src":"townlands.ie/galway/ballynahinch/ballynakill/cushkillary/kylemore"}
+  {"k":"landmark","n":"Newgrange","ga":"An Ghráinseach Nua","m":"the new grange (monastic farm)","c":"Meath","la":53.694,"lo":-6.4789,"f":"The townland is named after a monastic farm, not the passage tomb it's famous for.","src":"logainm.ie/en/38473"},
+  {"k":"landmark","n":"Muckross","ga":"Mucros","m":"pig promontory","c":"Kerry","la":52.0194,"lo":-9.5213,"f":"Muckross House was given to the nation in 1932 and became the heart of Killarney National Park.","src":"logainm.ie/en/23733"},
+  {"k":"townland","n":"Kylemore","ga":"Coill Mhór","m":"great wood","c":"Galway","la":53.5486,"lo":-9.8283,"f":"One of the biggest townlands in Ireland — 14th largest by area.","src":"townlands.ie/galway/ballynahinch/ballynakill/cushkillary/kylemore"},
+  {"k":"village","n":"Gortahork","ga":"Gort an Choirce","m":"field of the oats","c":"Donegal","la":55.1195,"lo":-8.1357,"f":"A Gaeltacht village — Gort an Choirce is its only official name.","src":"logainm.ie/en/14446"},
+  {"k":"village","n":"Ballinamuck","ga":"Béal Átha na Muc","m":"ford-mouth of the pigs","c":"Longford","la":53.8656,"lo":-7.7211,"f":"Scene of a bloody battle between Crown forces and rebels in September 1798.","src":"longfordlibrary.ie placenames; Irish Grid N184907"}
  ],
  "final": {"q":"Name a place-name word that means a hill or height.","note":"Irish or anglicised spelling, as it appears in townland names.","a":[
   {"w":["knock","cnoc"],"g":"cnoc / knock — hill","p":20},
@@ -23,11 +23,11 @@
 },
 "2026-12-14": {
  "townlands": [
-  {"n":"Poulnabrone","ga":"Poll na Brón","m":"hole of the quern-stone","c":"Clare","la":53.0503,"lo":-9.1381,"f":"Home of the Burren's famous dolmen. \"Hole of sorrows\" is a popular mistranslation.","src":"logainm.ie/en/5827"},
-  {"n":"Darrynane More","ga":"Doire Fhíonáin Mór","m":"(big) oak-wood of Fíonán","c":"Kerry","la":51.7654,"lo":-10.1209,"f":"Daniel O'Connell's home, Derrynane House, stands here.","src":"logainm.ie/en/22213"},
-  {"n":"Drumcliff South","ga":"Droim Chliabh Theas","m":"ridge of the baskets (south)","c":"Sligo","la":54.3217,"lo":-8.488,"f":"Legend says the \"baskets\" were the wicker frames of a fleet of boats built here.","src":"logainm.ie/en/45271"},
-  {"n":"Clonmacnoise","ga":"Cluain Mhic Nóis","m":"pasture of the Maccu Nóis kindred","c":"Offaly","la":53.3282,"lo":-7.9767,"f":"St Ciarán founded his monastery here on the Shannon in 544.","src":"logainm.ie/en/41215"},
-  {"n":"Gortahurk","ga":"Gort an Choirce","m":"field of the oats","c":"Derry/Londonderry","la":54.765,"lo":-6.741,"f":"Same Irish name as Gortahork in Donegal — Ireland reuses its names constantly.","src":"en.wikipedia.org/wiki/Gortahurk,_Kilcronaghan_civil_parish"}
+  {"k":"landmark","n":"Clonmacnoise","ga":"Cluain Mhic Nóis","m":"pasture of the Maccu Nóis kindred","c":"Offaly","la":53.3282,"lo":-7.9767,"f":"St Ciarán founded his monastery here on the Shannon in 544.","src":"logainm.ie/en/41215"},
+  {"k":"landmark","n":"Poulnabrone","ga":"Poll na Brón","m":"hole of the quern-stone","c":"Clare","la":53.0503,"lo":-9.1381,"f":"Home of the Burren's famous dolmen. \"Hole of sorrows\" is a popular mistranslation.","src":"logainm.ie/en/5827"},
+  {"k":"townland","n":"Drumcliff South","ga":"Droim Chliabh Theas","m":"ridge of the baskets (south)","c":"Sligo","la":54.3217,"lo":-8.488,"f":"Legend says the \"baskets\" were the wicker frames of a fleet of boats built here.","src":"logainm.ie/en/45271"},
+  {"k":"townland","n":"Darrynane More","ga":"Doire Fhíonáin Mór","m":"(big) oak-wood of Fíonán","c":"Kerry","la":51.7654,"lo":-10.1209,"f":"Daniel O'Connell's home, Derrynane House, stands here.","src":"logainm.ie/en/22213"},
+  {"k":"townland","n":"Gortahurk","ga":"Gort an Choirce","m":"field of the oats","c":"Derry/Londonderry","la":54.765,"lo":-6.741,"f":"Same Irish name as Gortahork in Donegal — Ireland reuses its names constantly.","src":"en.wikipedia.org/wiki/Gortahurk,_Kilcronaghan_civil_parish"}
  ],
  "final": {"q":"Name a place-name word for a church or holy place.","note":"Irish or anglicised spelling, as it appears in townland names.","a":[
   {"w":["kil","kill","cill"],"g":"cill / kil — church","p":20},

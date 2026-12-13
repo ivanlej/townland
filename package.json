@@ -4,9 +4,12 @@
   "scripts": {
     "serve": "python3 -m http.server 8000",
     "tiles": "node tools/fetch_tiles.js",
-    "vendor": "cp node_modules/maplibre-gl/dist/maplibre-gl.mjs node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs node_modules/maplibre-gl/dist/maplibre-gl.css node_modules/maplibre-gl/LICENSE.txt vendor/"
+    "vendor": "cp node_modules/maplibre-gl/dist/maplibre-gl.mjs node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs node_modules/maplibre-gl/dist/maplibre-gl.css node_modules/maplibre-gl/LICENSE.txt vendor/",
+    "counties": "node tools/make_counties.js",
+    "check": "node tools/check_days.js"
   },
   "devDependencies": {
-    "maplibre-gl": "6.22.0"
+    "maplibre-gl": "6.22.0",
+    "mapshaper": "^0.8.23"
   }
 }

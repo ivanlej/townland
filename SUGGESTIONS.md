@@ -1,0 +1,23 @@
+# Suggestions register
+
+Ideas for making Townland more fun, engaging and easier, with where each one stands.
+Audience: mostly Irish players and the diaspora.
+
+Status: **Done** (live) · **Doing** (agreed, being built) · **Parked** (liked, not decided) · **Idea** (not yet discussed)
+
+| # | Suggestion | Status | Notes |
+|---|---|---|---|
+| 1 | **Difficulty ramp** within each day: Q1 a city over 50,000 people, then harder each round down to an obscure townland at Q5 | Doing | The game now labels each place's kind and the days run easiest first, but no day starts with a city yet: new places can't be checked against logainm.ie until there is an API key (its pages are behind bot protection). Only about 7 cities on the island are over 50k, so Q1 repeats roughly weekly; could later allow big towns at Q1 on some days. |
+| 2 | **County border hint** for half points: the hint outlines the county on the map as well as naming it | Done | Fixes "I know it's in Meath but where is Meath?". |
+| 3 | **Credit for the right county**: a guess inside the right county scores at least 50 | Done | Never scores less than the old rule; a near miss just over a county line still scores on distance. |
+| 4 | **Several guesses with feedback**: after each guess show distance and direction ("84 km, south-west"), allow up to three tries | Parked | Turns a knowledge test into a puzzle anyone can work at, and makes the meaning useful once you're close. Costs a longer game (maybe 4 places a day instead of 5). Undecided. |
+| 5 | **Streak and one play per day**: remember today's result in the browser, show a streak, stop refresh-to-replay | Idea | Needs only browser storage, no backend. The biggest "come back tomorrow" lever. |
+| 6 | **Collection of place-name roots**: keep the words you've met (*muc* = pig, *cnoc* = hill, *cill* = church) | Idea | Players slowly learn to read place names; makes the final question easier over time. |
+| 7 | **Always-on faint county borders** (free), alongside the paid hint | Idea | My original version of #2; the paid outline was chosen instead. Could add later for beginners. |
+| 8 | **How to play**: a short explainer of scoring and gestures | Done | Behind the `?` button in the header. Could also open by itself on a first visit. |
+| 9 | **Kinder final question**: accept common misspellings, or allow a second attempt | Idea | A typo currently scores 0 with no retry. |
+| 10 | **Wider distance curve** (35 km → 60 km) | Idea | Revisit after #1 to #3 are live; they may make it unnecessary. |
+| 11 | **Never run out of days**: the nightly content task should write to this repo, not the claude.ai artifact | Idea | The live game repeats the last committed day once it runs out. The nightly task also needs to follow the new ramp. |
+| 12 | **Own domain** (e.g. townland.ie) | Idea | Also makes `www.` work; `www.townland-six.vercel.app` can never have a valid certificate. |
+| 13 | **Real answer counts** for final-question rarity, then **leagues** | Idea | Needs a small backend; see `CLAUDE.md` next steps. |
+| 14 | **Map fills the screen**, with the clue and button floating over it; one finger drags the map | Done | Asked for after playing on a phone. |

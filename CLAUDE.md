@@ -1,14 +1,17 @@
 # Townland
 
-Daily Irish townland map game. Each day: 5 real townlands (English name, Irish name, meaning) → player taps the map, scored 0–100 by distance (`100·e^(−km/35)`, halved if the county hint is used) → final "name a place-name word" question scored by answer rarity → shareable emoji result.
+Daily Irish place-name map game. Each day: 5 real places, easiest first (English name, Irish name, meaning) → player taps the map, scored 0–100 → final "name a place-name word" question scored by answer rarity → shareable emoji result.
+
+Scoring per place, with `e = e^(−km/35)`: `100·e` by distance; a guess inside the right county scores `50 + 50·e` instead (so at least 50, and never less than distance alone). The county hint names the county and outlines it on the map, and halves the score.
 
 Live prototype (claude.ai artifact): https://claude.ai/artifact/6aYw59XutLjUP4vVGkJwg3
 
 ## Files
-- `index.html`: the whole game. No build step. Vanilla JS as an ES module; the map is MapLibre GL with a raster satellite layer, HTML markers for guesses and townlands, and a GeoJSON line between them.
-- `days.json`: the schedule. `{start, days: {"YYYY-MM-DD": {townlands: [{n, ga, m, c, la, lo, f, src}], final: {q, note, a: [{w, g, p}]}}}}`. The page loads today's local date (or the latest earlier date) and offers "Play yesterday's".
-- `tiles/{z}/{x}/{y}.jpg`: self-hosted Sentinel-2 cloudless 2024 tiles from EOX (about 2,400 files, 16 MB). Zooms 5–10 cover lon −13 to −3.5, lat 50.5 to 56.2; zoom 11 covers the island only (lon −10.7 to −5.35, lat 51.35 to 55.45). `tiles/ATTRIBUTION.md` carries the licence.
-- `tools/fetch_tiles.js`: re-downloads the tiles (`npm run tiles`; skips files already on disk). Its `LEVELS` must match `MAP_BOUNDS` and `IRELAND` in `index.html`: the map can't leave `MAP_BOUNDS`, so every tile it can request exists. EOX's WMTS URL order is `{z}/{y}/{x}`; open-sea tiles with no imagery come back as a tiny PNG and are written as a flat sea-coloured JPEG.
+- `index.html`: the whole game. No build step. Vanilla JS as an ES module; the map is MapLibre GL with raster satellite layers, HTML markers for guesses and places, a GeoJSON line between them and a GeoJSON county outline.
+- `days.json`: the schedule. `{start, days: {"YYYY-MM-DD": {townlands: [{k, n, ga, m, c, la, lo, f, src}], final: {q, note, a: [{w, g, p}]}}}}`. The page loads today's local date (or the latest earlier date) and offers "Play yesterday's". `k` is the kind of place, shown over the clue: `city`, `town`, `village`, `landmark` or `townland`. A day runs easiest first: round 1 should be a city of over 50,000 people, round 5 an ordinary townland. `npm run check` (`tools/check_days.js`) validates the file, including that each point lies in its county.
+- `counties.json`: the 32 county boundaries (from townlands.ie, which is OpenStreetMap data, ODbL), simplified to about 280 KB. Used for the hint outline and the right-county score. Rebuilt with `npm run counties` (`tools/make_counties.js`) from a downloaded `counties.geojson`. If it fails to load the game still works, scoring by distance only.
+- `tiles/{z}/{x}/{y}.jpg`: self-hosted Sentinel-2 cloudless 2024 tiles from EOX (about 2,400 files, 16 MB). Three areas: zooms 5–8 cover lon −13 to −3.5, lat 49.4 to 57.2 (`MAP_BOUNDS`, tall so a phone's opening view fits Ireland between the cards); zooms 9–10 cover lat 50.5 to 56.2 (`SAT_BOUNDS`); zoom 11 covers the island only (`IRELAND`: lon −10.7 to −5.35, lat 51.35 to 55.45). `tiles/ATTRIBUTION.md` carries the licence.
+- `tools/fetch_tiles.js`: re-downloads the tiles (`npm run tiles`; skips files already on disk). Its `LEVELS` must match `MAP_BOUNDS`, `SAT_BOUNDS` and `IRELAND` in `index.html`: the map can't leave `MAP_BOUNDS`, so every tile it can request exists. EOX's WMTS URL order is `{z}/{y}/{x}`; open-sea tiles with no imagery come back as a tiny PNG and are written as a flat sea-coloured JPEG.
 - `vendor/`: MapLibre GL JS 6 (ES module, its worker, CSS, licence), copied from `node_modules` with `npm install && npm run vendor`. The worker file must sit beside `maplibre-gl.mjs`.
 - `vercel.json`: cache headers for `tiles/` and `vendor/`. `.vercelignore` keeps notes and tooling off the public site.
 
@@ -18,13 +21,14 @@ Hosting: Vercel project `townland`, connected to this repo. Every push to `main`
 
 ## Map and licence rules (keep these)
 - Imagery is CC BY-NC-SA 4.0: non-commercial only. A commercial licence from EOX is needed before the game is monetised.
-- The attribution line under the map is required. Keep it visible wherever the map is.
+- The attribution line under the map is required, for the imagery and for the county boundaries (© OpenStreetMap contributors, ODbL). Keep it visible wherever the map is.
 - Use the 2018 layer or later; the 2016 one has a cloud stripe over Ireland. 2023 has cloud over Mayo, which is why this uses 2024.
-- Touch gestures: on touch screens a one-finger swipe over the map scrolls the page and two fingers move and zoom the map (MapLibre cooperative gestures). Only while guessing, and only once the player has zoomed in past the opening view, does one finger drag the map; `gestures()` in `index.html` switches between the two. Mouse drag and wheel zoom are unaffected.
-- The layout keeps header, clue, map and the action button on one phone screen. Check a 390×664 viewport after changing anything above the map.
+- Touch gestures: one finger drags the map, a tap places the guess, two fingers pinch to zoom. The page itself never scrolls, so the map has no scroll to fight with. (An earlier version made a one-finger swipe scroll the page; the owner asked for that to be undone.)
+- Layout: the map fills the window under a slim header. In portrait the clue card floats over the top of the map and the result card and action button over the bottom; `pads()` in `index.html` pads every map fit so the target sits in the clear area between them. When the window is wider than 4:5 (landscape phones, desktop) the cards sit in a column on the left and the map is kept no wider than 1.3× its height, because the tiles cover a fixed area. Check 390×664, 320×500, 750×340 and a desktop size after changing the layout: the action button must always be on screen.
+- "How to play" is the `?` button in the header (a `<dialog>`); keep it in step with the scoring rules.
 
 ## Content rules (keep these)
-- Every townland is verified against logainm.ie / townlands.ie: names, centrepoint and meaning (logainm explanatory note or Ordnance Survey Name Book gloss). Never construct a meaning from the word parts. `src` records the page used.
+- Every place is verified against logainm.ie / townlands.ie: names, centrepoint and meaning (logainm explanatory note or Ordnance Survey Name Book gloss). Never construct a meaning from the word parts. `src` records the page used.
 - Fun facts must be sourced and paraphrased. Nothing about violence after 1923.
 - Final-question rarity points are estimates until real answer counts exist.
 
