@@ -3,11 +3,11 @@
 "days": {
 "2026-12-13": {
  "townlands": [
-  {"k":"landmark","n":"Newgrange","ga":"An Ghráinseach Nua","m":"the new grange (monastic farm)","c":"Meath","la":53.694,"lo":-6.4789,"f":"The townland is named after a monastic farm, not the passage tomb it's famous for.","src":"logainm.ie/en/38473"},
+  {"k":"city","n":"Dublin","ga":"Baile Átha Cliath","m":"town of the hurdled ford","c":"Dublin","la":53.3498,"lo":-6.2603,"f":"The English name comes from a different Irish name, Duibhlinn, \"black pool\": a dark tidal pool where the Poddle met the Liffey.","src":"en.wikipedia.org/wiki/Dublin; libraryireland.com/IrishPlaceNames/Dublin.php"},
+  {"k":"town","n":"Dundalk","ga":"Dún Dealgan","m":"Dealga's fort","c":"Louth","la":54.004,"lo":-6.402,"f":"Dealga was a mythical Fir Bolg chieftain, and legend makes his fort the birthplace of the hero Cú Chulainn.","src":"en.wikipedia.org/wiki/Dundalk; farmersjournal.ie/amp/life/features/the-placenames-of-ireland-156252"},
   {"k":"landmark","n":"Muckross","ga":"Mucros","m":"pig promontory","c":"Kerry","la":52.0194,"lo":-9.5213,"f":"Muckross House was given to the nation in 1932 and became the heart of Killarney National Park.","src":"logainm.ie/en/23733"},
-  {"k":"townland","n":"Kylemore","ga":"Coill Mhór","m":"great wood","c":"Galway","la":53.5486,"lo":-9.8283,"f":"One of the biggest townlands in Ireland — 14th largest by area.","src":"townlands.ie/galway/ballynahinch/ballynakill/cushkillary/kylemore"},
   {"k":"village","n":"Gortahork","ga":"Gort an Choirce","m":"field of the oats","c":"Donegal","la":55.1195,"lo":-8.1357,"f":"A Gaeltacht village — Gort an Choirce is its only official name.","src":"logainm.ie/en/14446"},
-  {"k":"village","n":"Ballinamuck","ga":"Béal Átha na Muc","m":"ford-mouth of the pigs","c":"Longford","la":53.8656,"lo":-7.7211,"f":"Scene of a bloody battle between Crown forces and rebels in September 1798.","src":"longfordlibrary.ie placenames; Irish Grid N184907"}
+  {"k":"townland","n":"Drumcliff South","ga":"Droim Chliabh Theas","m":"ridge of the baskets (south)","c":"Sligo","la":54.3217,"lo":-8.488,"f":"Legend says the \"baskets\" were the wicker frames of a fleet of boats built here.","src":"logainm.ie/en/45271"}
  ],
  "final": {"q":"Name a place-name word that means a hill or height.","note":"Irish or anglicised spelling, as it appears in townland names.","a":[
   {"w":["knock","cnoc"],"g":"cnoc / knock — hill","p":20},
@@ -23,10 +23,10 @@
 },
 "2026-12-14": {
  "townlands": [
-  {"k":"landmark","n":"Clonmacnoise","ga":"Cluain Mhic Nóis","m":"pasture of the Maccu Nóis kindred","c":"Offaly","la":53.3282,"lo":-7.9767,"f":"St Ciarán founded his monastery here on the Shannon in 544.","src":"logainm.ie/en/41215"},
-  {"k":"landmark","n":"Poulnabrone","ga":"Poll na Brón","m":"hole of the quern-stone","c":"Clare","la":53.0503,"lo":-9.1381,"f":"Home of the Burren's famous dolmen. \"Hole of sorrows\" is a popular mistranslation.","src":"logainm.ie/en/5827"},
-  {"k":"townland","n":"Drumcliff South","ga":"Droim Chliabh Theas","m":"ridge of the baskets (south)","c":"Sligo","la":54.3217,"lo":-8.488,"f":"Legend says the \"baskets\" were the wicker frames of a fleet of boats built here.","src":"logainm.ie/en/45271"},
-  {"k":"townland","n":"Darrynane More","ga":"Doire Fhíonáin Mór","m":"(big) oak-wood of Fíonán","c":"Kerry","la":51.7654,"lo":-10.1209,"f":"Daniel O'Connell's home, Derrynane House, stands here.","src":"logainm.ie/en/22213"},
+  {"k":"city","n":"Cork","ga":"Corcaigh","m":"marsh","c":"Cork","la":51.8985,"lo":-8.4756,"f":"The city centre is built on marshy islands in the River Lee, and one district is still called the Marsh.","src":"en.wikipedia.org/wiki/Cork_(city); libraryireland.com/IrishPlaceNames/Cork.php"},
+  {"k":"town","n":"Tralee","ga":"Trá Lí","m":"strand of the (river) Lee","c":"Kerry","la":52.2704,"lo":-9.7026,"f":"The Rose of Tralee festival, first held in 1959, takes its name from a 19th-century ballad.","src":"en.wikipedia.org/wiki/Tralee; logainm.ie entry for Trá Lí (read through web search); roseoftralee.ie/rose-of-tralee-festival-history"},
+  {"k":"landmark","n":"Newgrange","ga":"An Ghráinseach Nua","m":"the new grange (monastic farm)","c":"Meath","la":53.694,"lo":-6.4789,"f":"The townland is named after a monastic farm, not the passage tomb it's famous for.","src":"logainm.ie/en/38473"},
+  {"k":"village","n":"Ballinamuck","ga":"Béal Átha na Muc","m":"ford-mouth of the pigs","c":"Longford","la":53.8656,"lo":-7.7211,"f":"Scene of a bloody battle between Crown forces and rebels in September 1798.","src":"longfordlibrary.ie placenames; Irish Grid N184907"},
   {"k":"townland","n":"Gortahurk","ga":"Gort an Choirce","m":"field of the oats","c":"Derry/Londonderry","la":54.765,"lo":-6.741,"f":"Same Irish name as Gortahork in Donegal — Ireland reuses its names constantly.","src":"en.wikipedia.org/wiki/Gortahurk,_Kilcronaghan_civil_parish"}
  ],
  "final": {"q":"Name a place-name word for a church or holy place.","note":"Irish or anglicised spelling, as it appears in townland names.","a":[
@@ -37,6 +37,27 @@
   {"w":["donagh","domhnach","donogh"],"g":"domhnach / donagh — early church","p":85},
   {"w":["dysert","disert","diseart","desert"],"g":"díseart / dysert — hermitage","p":90},
   {"w":["termon","tearmann"],"g":"tearmann / termon — sanctuary","p":100}]}
+},
+"2026-12-15": {
+ "townlands": [
+  {"k":"city","n":"Belfast","ga":"Béal Feirste","m":"mouth of the sandbank ford","c":"Antrim","la":54.5973,"lo":-5.9301,"f":"The little River Farset is named from the same sandbar. Today it runs hidden beneath the city centre.","src":"logainm.ie/en/themes/144 (giving the Northern Ireland Place-Name Project's reading); en.wikipedia.org/wiki/River_Farset"},
+  {"k":"town","n":"Sligo","ga":"Sligeach","m":"abounding in shells","c":"Sligo","la":54.272,"lo":-8.475,"f":"Sligeach was first the name of the river, now the Garavogue, known for its shellfish.","src":"en.wikipedia.org/wiki/Sligo; logainm.ie entry for Sligeach (read through web search)"},
+  {"k":"landmark","n":"Clonmacnoise","ga":"Cluain Mhic Nóis","m":"pasture of the Maccu Nóis kindred","c":"Offaly","la":53.3282,"lo":-7.9767,"f":"St Ciarán founded his monastery here on the Shannon in 544.","src":"logainm.ie/en/41215"},
+  {"k":"landmark","n":"Poulnabrone","ga":"Poll na Brón","m":"hole of the quern-stone","c":"Clare","la":53.0503,"lo":-9.1381,"f":"Home of the Burren's famous dolmen. \"Hole of sorrows\" is a popular mistranslation.","src":"logainm.ie/en/5827"},
+  {"k":"townland","n":"Darrynane More","ga":"Doire Fhíonáin Mór","m":"(big) oak-wood of Fíonán","c":"Kerry","la":51.7654,"lo":-10.1209,"f":"Daniel O'Connell's home, Derrynane House, stands here.","src":"logainm.ie/en/22213"}
+ ],
+ "final": {"q":"Name a place-name word for water: a river, lake, well or shore.","note":"Irish or anglicised spelling, as it appears in place names.","a":[
+  {"w":["lough","loch"],"g":"loch / lough — lake","p":20},
+  {"w":["owen","abhainn","avon","abha"],"g":"abhainn / owen — river","p":35},
+  {"w":["tober","tobar","tubber"],"g":"tobar / tober — well","p":50},
+  {"w":["ath","atha"],"g":"áth / ath — ford","p":55},
+  {"w":["tra","traigh","traw"],"g":"trá / tra — strand","p":65},
+  {"w":["linn","lin"],"g":"linn — pool","p":75},
+  {"w":["inver","inbhear","inbhir"],"g":"inbhear / inver — river mouth","p":80},
+  {"w":["ass","eas"],"g":"eas / ass — waterfall","p":85},
+  {"w":["sruth","sruthan","sruhaun","sruffaun"],"g":"sruth — stream","p":90},
+  {"w":["glaise","glasha","glash"],"g":"glaise / glasha — stream","p":95},
+  {"w":["cuan"],"g":"cuan — harbour, bay","p":100}]}
 }
 }
 }
