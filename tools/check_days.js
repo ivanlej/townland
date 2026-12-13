@@ -54,6 +54,12 @@ for (const [day, d] of Object.entries(days.days).sort()) {
   T.forEach((t, i) => {
     const at = `${day} #${i + 1} ${t.n}`;
     for (const k of ['n', 'ga', 'm', 'c', 'la', 'lo', 'f', 'src']) if (t[k] === undefined || t[k] === '') err(at, `missing "${k}"`);
+    // The short history shown in the end-of-day tour (the fun fact stands in if it is missing).
+    if (!t.h) warn(at, 'no short history ("h"); the tour will show the fun fact instead');
+    else {
+      if (t.h.length > 360) err(at, `history is ${t.h.length} characters; keep it to 360 so the card fits a phone`);
+      if (!t.hs) err(at, 'history ("h") has no sources ("hs")');
+    }
     if (t.k !== undefined && !KINDS.includes(t.k)) err(at, `unknown kind "${t.k}" (use ${KINDS.join(', ')})`);
     if (!(t.la > 51.3 && t.la < 55.5 && t.lo > -10.7 && t.lo < -5.3)) err(at, `centrepoint ${t.la}, ${t.lo} is outside Ireland`);
     const c = findCounty(t.c);

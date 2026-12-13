@@ -21,3 +21,4 @@ Status: **Done** (live) · **Doing** (agreed, being built) · **Parked** (liked,
 | 12 | **Own domain** (e.g. townland.ie) | Idea | Also makes `www.` work; `www.townland-six.vercel.app` can never have a valid certificate. |
 | 13 | **Real answer counts** for final-question rarity, then **leagues** | Idea | Needs a small backend; see `CLAUDE.md` next steps. |
 | 14 | **Map fills the screen**, with the clue and button floating over it; one finger drags the map | Done | Asked for after playing on a phone. |
+| 15 | **End-of-day tour**: tap a place on the journey map, or zoom in on it, for a short history; the result card folds away so the map can be explored | Done | Asked for after playing on a phone. Each new day needs a sourced two-to-three-sentence history per place. |

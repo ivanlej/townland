@@ -67,6 +67,9 @@ header h1{font-size:24px}
 .mk.guess{background:#ff3d8b}
 .mk.truth{background:#ffd23f}
 .mk.sm{width:12px;height:12px;border-width:2px}
+/* At the end the places can be tapped for their story; ::after widens the target. */
+.mk.tap{pointer-events:auto;cursor:pointer}.mk.tap::after{content:"";position:absolute;inset:-14px}
+.mk.tap:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .mlabel.below{bottom:auto;top:calc(100% + 5px)}
 .mlabel{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);white-space:nowrap;font:600 14px Inter,system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 3px #000}
 .attr{font-size:10px;line-height:1.35;color:var(--soft);margin:0;padding:3px calc(10px + env(safe-area-inset-right)) calc(3px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
@@ -88,6 +91,10 @@ header h1{font-size:24px}
 .share{white-space:pre-wrap;font-size:15px;background:var(--sea);border-radius:12px;padding:8px 12px;margin:8px 0}
 .end .bar button{box-shadow:none}
 #total{font-size:44px}
+#story{max-height:58dvh}
+.story .big{font-size:26px;margin:0}.story .ga{font-size:15px}
+.story .fact{margin:6px 0 10px}
+.snav button{min-height:40px;box-shadow:inset 0 0 0 2px var(--coast);padding:0 12px}.snav #sprev,.snav #snext{flex:0 0 48px;font-size:22px;padding:0}
 /* Folded, the end card is one slim row (score and a button), so the whole journey shows. */
 .end.folded{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
 .end.folded .step{order:2;min-height:0}
@@ -151,6 +158,14 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <div class="fact" id="rfact"></div>
 </section>
 
+<section class="card story" id="story" hidden aria-live="polite">
+<div class="step done"><span id="sstep"></span><span class="pts" id="spts"></span></div>
+<h2 class="big" id="sname"></h2>
+<div class="mean"><span class="ga" id="sga"></span> <span id="smean"></span></div>
+<p class="fact" id="shist"></p>
+<div class="bar snav"><button class="ghost" id="sprev" aria-label="Previous place">‹</button><button class="ghost" id="sall">Whole journey</button><button class="ghost" id="snext" aria-label="Next place">›</button></div>
+</section>
+
 <section class="card end" id="end" hidden>
 <div class="step"><span id="endlab">Today’s journey</span><button class="ghost" id="fold" aria-expanded="true" aria-controls="endmore">See the map</button></div>
 <div class="pts" id="total"></div>
@@ -176,6 +191,7 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <li>Tap the map where you think each one is, then lock it in. Drag to move the map; pinch, or use + and −, to zoom.</li>
 <li>Up to 100 points for closeness. Land in the right county for at least 50.</li>
 <li>The county hint outlines the county on the map but halves your points.</li>
+<li>At the end, tap any place on the map, or zoom in on it, for a short history.</li>
 <li>Finish by naming a place-name word: rarer answers score more. Those scores are estimates until real players’ answers are counted.</li>
 <li>Names, meanings and locations are checked against logainm.ie and townlands.ie.</li>
 </ul>
@@ -192,6 +208,7 @@ const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${Str
 const dnum=k=>Math.round((new Date(k+"T12:00")-new Date(START+"T12:00"))/864e5)+1;
 let keys=[],ki=0,dayN=1;
 let set=0,round=0,guess=null,hint=false,locked=false,scores=[],played=[],fscore=null;
+let ended=false,si=-1,jz=0,quiet=false; // end screen: which place's story shows, and the journey view's zoom
 
 // ---- Map -------------------------------------------------------------
 // The tiles in tiles/ (see tools/fetch_tiles.js) come in three areas, and the map
@@ -234,7 +251,8 @@ dragRotate:false,pitchWithRotate:false,touchPitch:false,renderWorldCopies:false,
 window.townlandMap=map; // handy for debugging and tests
 map.touchZoomRotate.disableRotation();map.keyboard.disableRotation();
 // At the end a tap on the map folds the result card away, where it floats over the map.
-map.on("click",e=>{const c=$("end");if(!c.hidden){if(!SIDE.matches&&!c.classList.contains("folded"))fold(true);return}place([e.lngLat.lng,e.lngLat.lat])});
+map.on("click",e=>{const c=$("end");if(ended){if(!c.hidden&&!SIDE.matches&&!c.classList.contains("folded"))fold(true);return}place([e.lngLat.lng,e.lngLat.lat])});
+map.on("moveend",tour);
 // Keyboard: arrows and +/- move the map; Enter or Space guesses at its centre.
 map.getCanvas().addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();const c=map.getCenter();place([c.lng,c.lat]);if(guess)go.focus()}});
 }catch(e){map=null;$("map").innerHTML='<p class="nomap">The satellite map couldn’t start. It needs WebGL, which this browser has switched off or doesn’t support.</p>'}
@@ -251,7 +269,8 @@ function pads(m){const p=typeof m==="number"?{top:m,bottom:m,left:m,right:m}:{..
 const r=mapbox.getBoundingClientRect();p.top+=ptop.getBoundingClientRect().bottom-r.top;p.bottom+=r.bottom-pbot.getBoundingClientRect().top;
 const over=p.top+p.bottom-(r.height-40);
 if(over>0){p.top-=over/2;p.bottom-=over/2}return p}
-const fit=(b,m,o={})=>{if(!map)return;layout();map.resize();map.fitBounds(b,{padding:pads(m),duration:ms(600),...o})};
+// resize() fires its own moveend; "quiet" keeps tour() from reading that as the player's move.
+const fit=(b,m,o={})=>{if(!map)return;layout();quiet=true;map.resize();quiet=false;map.fitBounds(b,{padding:pads(m),duration:ms(600),...o})};
 const home=()=>fit(IRELAND,8,{duration:0});
 function setData(id,fc){if(!map)return;const s=map.getSource(id);if(s)s.setData(fc);else map.once("load",()=>map.getSource(id).setData(fc))}
 function setLines(pairs){setData("lines",{type:"FeatureCollection",features:pairs.map(([a,b])=>({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[a,b]}}))})}
@@ -259,7 +278,7 @@ function setLines(pairs){setData("lines",{type:"FeatureCollection",features:pair
 function outline(f,thin){setData("county",f?{type:"FeatureCollection",features:[f]}:EMPTY);if(!map||!f)return;
 const set=()=>{map.setPaintProperty("county-fill","fill-opacity",thin?0:.12);map.setPaintProperty("county-line","line-width",thin?1.2:2);map.setPaintProperty("county-case","line-width",thin?2.5:4)};
 map.isStyleLoaded()?set():map.once("load",set)}
-function mark(ll,cls,label,below){if(!map)return;const e=document.createElement("div");e.className="mk "+cls;if(label){const l=document.createElement("span");l.className="mlabel"+(below?" below":"");l.textContent=label;e.appendChild(l)}markers.push(new maplibregl.Marker({element:e}).setLngLat(ll).addTo(map))}
+function mark(ll,cls,label,below){if(!map)return null;const e=document.createElement("div");e.className="mk "+cls;if(label){const l=document.createElement("span");l.className="mlabel"+(below?" below":"");l.textContent=label;e.appendChild(l)}markers.push(new maplibregl.Marker({element:e}).setLngLat(ll).addTo(map));return e}
 function clearMarks(){markers.forEach(m=>m.remove());markers=[];setLines([])}
 function place(ll){if(locked||$("clue").hidden)return;guess=ll;clearMarks();mark(ll,"guess");go.disabled=false;go.textContent="Lock it in"}
 const box=pts=>[[Math.min(...pts.map(p=>p[0])),Math.min(...pts.map(p=>p[1]))],[Math.max(...pts.map(p=>p[0])),Math.max(...pts.map(p=>p[1]))]];
@@ -289,7 +308,7 @@ const KIND={city:"City",town:"Town",village:"Village",landmark:"Landmark",townla
 const cur=()=>T[round];
 function dots(){$("dots").innerHTML=[0,1,2,3,4,5].map(i=>`<i class="${i<=round?'on':''}"></i>`).join('')}
 function show(){
-const t=cur();locked=false;guess=null;hint=false;clearMarks();
+const t=cur();locked=false;guess=null;hint=false;ended=false;si=-1;$("story").hidden=true;clearMarks();
 $("meta").textContent=`#${dayN}${set?" · earlier game":""}`;
 $("step").textContent=t.k?`${round+1} of 5 · ${KIND[t.k]||t.k}`:`Townland ${round+1} of 5`;outline(null);
 $("tname").textContent=t.n;$("tga").textContent=t.ga;$("tmean").textContent=`“${t.m}”`;
@@ -309,7 +328,7 @@ const d=km(guess[1],guess[0],t.la,t.lo),e=Math.exp(-d/35);
 // Right county: at least 50, plus half the distance score. Never less than distance alone.
 const tc=countyNamed(t.c),pick=COUNTIES.length?countyAt(guess):null,right=!!tc&&pick===tc;
 let s=Math.round(right?50+50*e:100*e);if(hint)s=Math.round(s/2);
-scores.push(s);played.push({guess,truth,n:t.n});
+scores.push(s);played.push({guess,truth,n:t.n,t,s});
 $("step").textContent=d<1?"Spot on":`${Math.round(d)} km away${hint?' · hint used':''}`;$("steprow").classList.add("done");
 $("county").textContent="";$("rpts").textContent=`+${s}`;$("rpts").hidden=false;$("hintb").hidden=true;
 $("rcounty").textContent="Co. "+t.c;const rp=$("rpick");rp.className=right?"ok":"";
@@ -332,7 +351,7 @@ $("fform").querySelector("button").hidden=true;
 $("actbar").hidden=false;go.disabled=false;go.textContent="See today’s journey";go.focus();
 });
 function end(){
-$("final").hidden=true;$("actbar").hidden=true;$("zoom").hidden=false;$("end").hidden=false;
+$("final").hidden=true;$("actbar").hidden=true;$("zoom").hidden=false;$("end").hidden=false;$("story").hidden=true;ended=true;si=-1;
 const tot=scores.reduce((a,b)=>a+b,0)+fscore;
 $("total").textContent=`${tot} / 600`;
 const sq=s=>s>=80?"\u{1F7E9}":s>=50?"\u{1F7E8}":s>=20?"\u{1F7E7}":"⬜";
@@ -343,12 +362,32 @@ $("again").hidden=ki<=0;$("copied").textContent="";
 // The day's journey: every townland and every guess on one map.
 clearMarks();outline(null);
 setLines(played.map(p=>[p.guess,p.truth]));
-played.forEach(p=>{mark(p.guess,"guess sm");mark(p.truth,"truth sm",p.n)});
+played.forEach((p,i)=>{mark(p.guess,"guess sm");const e=mark(p.truth,"truth sm tap",p.n);if(!e)return;
+e.tabIndex=0;e.setAttribute("role","button");e.setAttribute("aria-label",p.n+": its story");
+const open=v=>{v.stopPropagation();story(i,true)};e.addEventListener("click",open);e.addEventListener("keydown",v=>{if(v.key==="Enter"||v.key===" "){v.preventDefault();open(v)}})});
 fold(false);
 }
 // The end card folds down to a slim bar so the map of the day's guesses can be seen and explored.
-function fold(on){$("end").classList.toggle("folded",on);$("fold").textContent=on?"Show result":"See the map";$("fold").setAttribute("aria-expanded",String(!on));
-if(played.length)fit(box(played.flatMap(p=>[p.guess,p.truth])),{top:40,bottom:20,left:60,right:100},{maxZoom:9})}
+function fold(on,stay){$("end").classList.toggle("folded",on);$("fold").textContent=on?"Show result":"See the map";$("fold").setAttribute("aria-expanded",String(!on));
+if(played.length&&!stay){const b=box(played.flatMap(p=>[p.guess,p.truth])),m={top:40,bottom:20,left:60,right:100};fit(b,m,{maxZoom:9});
+const c=map&&map.cameraForBounds(b,{padding:pads(m),maxZoom:9});jz=c?c.zoom:0}}
+// The tour: at the end, tapping a place, or zooming in on one, swaps the result card for
+// that place's short history. story(i,true) also moves the map there; story(-1) ends it.
+function story(i,move){si=i;const on=i>=0;$("story").hidden=!on;$("end").hidden=on;
+if(!on){fold(SIDE.matches?$("end").classList.contains("folded"):true,!move);return}
+const p=played[i],t=p.t;$("sstep").textContent=`${i+1} of ${played.length}${t.k?" · "+(KIND[t.k]||t.k):""} · Co. ${t.c}`;$("spts").textContent=`+${p.s}`;
+$("sname").textContent=t.n;$("sga").textContent=t.ga;$("smean").textContent=`“${t.m}”`;$("shist").textContent=t.h||t.f;
+if(move)fit([[t.lo-.01,t.la-.01],[t.lo+.01,t.la+.01]],30,{maxZoom:9.5})}
+// After each map move on the end screen: zoomed well in past the journey view, show the
+// story of the place nearest the middle of the clear area; zoomed back out, put it away.
+function tour(){if(!ended||!map||quiet)return;
+if(map.getZoom()<Math.max(7.5,jz+1)){if(si>=0)story(-1);return}
+const r=mapbox.getBoundingClientRect(),P=pads(0),x0=P.left,x1=r.width-P.right,y0=P.top,y1=r.height-P.bottom;let best=-1,bd=1/0;
+played.forEach((p,i)=>{const q=map.project(p.truth);if(q.x<x0||q.x>x1||q.y<y0||q.y>y1)return;const d=Math.hypot(q.x-(x0+x1)/2,q.y-(y0+y1)/2);if(d<bd){bd=d;best=i}});
+if(best!==si)story(best)}
+$("sall").addEventListener("click",()=>story(-1,true));
+$("sprev").addEventListener("click",()=>story((si+played.length-1)%played.length,true));
+$("snext").addEventListener("click",()=>story((si+1)%played.length,true));
 $("fold").addEventListener("click",()=>fold(!$("end").classList.contains("folded")));
 $("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copied").textContent="Copied."}catch(e){$("copied").textContent="Couldn’t copy — select the text above instead."}});
 $("again").addEventListener("click",()=>{if(ki<=0)return;set=1;load(ki-1)});
