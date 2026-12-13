@@ -1,0 +1,6 @@
+{
+  "name": "townland",
+  "private": true,
+  "scripts": { "outline": "node tools/make_outline.js", "serve": "python3 -m http.server 8000" },
+  "devDependencies": { "topojson-client": "^3.1.0", "world-atlas": "^2.0.2" }
+}
