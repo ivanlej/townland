@@ -257,7 +257,8 @@ $("final").hidden=true;$("end").hidden=false;
 const tot=scores.reduce((a,b)=>a+b,0)+fscore;
 $("total").textContent=`${tot} / 600`;
 const sq=s=>s>=80?"\u{1F7E9}":s>=50?"\u{1F7E8}":s>=20?"\u{1F7E7}":"⬜";
-const url=/^https?:$/.test(location.protocol)?"\n"+location.host+location.pathname.replace(/(index\.html)?$/,"").replace(/\/$/,""):"";
+// A full https:// link, so chat apps make it tappable and nobody has to type the address.
+const url=/^https?:$/.test(location.protocol)?"\n"+location.origin+location.pathname.replace(/(index\.html)?$/,""):"";
 $("share").textContent=`Townland #${dayN}${set?' (bonus)':''} — ${tot}/600\n${scores.map(sq).join("")} ⛰️${fscore}${url}`;
 $("again").hidden=ki<=0;$("copied").textContent="";
 // The day's journey: every townland and every guess on one map.
