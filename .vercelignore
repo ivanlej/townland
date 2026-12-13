@@ -1,0 +1,7 @@
+# Only the game itself is served: index.html and days.json.
+CLAUDE.md
+README.md
+package.json
+package-lock.json
+tools
+path.txt
