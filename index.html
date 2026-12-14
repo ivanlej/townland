@@ -28,13 +28,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
    map in the same grid cell); in landscape the cards move to a column beside it. */
 .app{position:fixed;inset:0;display:flex;flex-direction:column}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 6px calc(14px + env(safe-area-inset-left))}
-header h1{font-size:24px}
+header h1{font-size:24px;flex:none}
 .hr{display:flex;align-items:center;gap:10px}
-.meta{font-size:14px;color:var(--soft);white-space:nowrap}
-.dots{display:flex;gap:4px}
+.meta{font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* When the header is crowded ("#2 · earlier game" on a phone) the dots shorten first, then the label is cut. */
+.dots{display:flex;gap:4px;flex:0 1000000 auto;min-width:56px}
 .dots i{width:16px;height:5px;border-radius:3px;background:var(--coast);opacity:.35}
 .dots i.on{opacity:1;background:var(--acc)}
-.icon{min-height:36px;width:36px;padding:0;border-radius:50%;font-size:17px;background:var(--card);color:var(--ink)}
+.icon{flex:none;min-height:36px;width:36px;padding:0;border-radius:50%;font-size:17px;background:var(--card);color:var(--ink)}
 .stage{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 .mapbox,.panel{grid-area:1/1}
 .attr{grid-area:2/1}
@@ -77,13 +78,14 @@ header h1{font-size:24px}
 
 .res{display:grid;gap:2px}
 .res .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.pts{font-family:"Familjen Grotesk",sans-serif;font-size:36px;line-height:1;color:var(--acc)}
+.pts{flex:none;font-family:"Familjen Grotesk",sans-serif;font-size:36px;line-height:1;color:var(--acc)}
 .step .pts{font-size:30px}
 .step.done{color:var(--ink);font-size:15px;font-weight:500}
 .fact{font-size:14px;color:var(--soft);line-height:1.4}
 .bar{display:flex;gap:10px;align-items:center}
 .bar button{flex:1;box-shadow:var(--lift)}
 .final input{width:100%;font:16px Inter,sans-serif;min-height:48px;border-radius:12px;border:2px solid var(--coast);background:transparent;color:var(--ink);padding:0 14px;margin:8px 0}
+#fout{scroll-margin:10px}
 .tiers{display:grid;gap:4px;margin-top:8px;font-size:14px}
 .tiers div{display:grid;grid-template-columns:7em minmax(0,1fr) 3em;gap:8px;align-items:center}
 .tiers b{height:10px;border-radius:5px;background:var(--acc)}
@@ -91,7 +93,9 @@ header h1{font-size:24px}
 .share{white-space:pre-wrap;font-size:15px;background:var(--sea);border-radius:12px;padding:8px 12px;margin:8px 0}
 .end .bar button{box-shadow:none}
 #total{font-size:44px}
-#story{max-height:58dvh}
+/* In the story card only the history scrolls, so the buttons under it stay on screen. */
+#story{max-height:58dvh;display:flex;flex-direction:column;overflow:hidden}#story>*{flex:none}
+#story #shist{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
 .story .big{font-size:26px;margin:0}.story .ga{font-size:15px}
 .story .fact{margin:6px 0 10px}
 .snav button{min-height:40px;box-shadow:inset 0 0 0 2px var(--coast);padding:0 12px}.snav #sprev,.snav #snext{flex:0 0 48px;font-size:22px;padding:0}
@@ -118,6 +122,7 @@ header h1{font-size:21px}.card{padding:8px 12px}.big{font-size:24px}.ga{font-siz
 .panel{grid-area:1/1;padding:4px 0 6px calc(10px + env(safe-area-inset-left))}
 .mapbox{grid-area:1/2;justify-self:center;width:calc(100% - 20px);margin:0 10px;border-radius:14px}
 .attr{grid-area:2/1/3/3}
+#story{max-height:calc(100dvh - 90px)}
 }
 @media (min-aspect-ratio:4/5) and (max-height:520px){
 header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding:8px 12px}.big{font-size:24px}.ga{font-size:14px}.mean,.fact{font-size:13px}.step .pts{font-size:26px}
@@ -210,7 +215,7 @@ const dnum=k=>Math.round((new Date(k+"T12:00")-new Date(START+"T12:00"))/864e5)+
 let keys=[],ki=0,dayN=1;
 const FULL_KM=5;
 let set=0,round=0,guess=null,hint=false,locked=false,scores=[],played=[],fscore=null;
-let ended=false,si=-1,jz=0,quiet=false; // end screen: which place's story shows, and the journey view's zoom
+let ended=false,si=-1,jz=0,quiet=false,lockedAt=0; // end screen: which place's story shows, and the journey view's zoom
 
 // ---- Map -------------------------------------------------------------
 // The tiles in tiles/ (see tools/fetch_tiles.js) come in three areas, and the map
@@ -326,7 +331,10 @@ $("step").textContent=t.k?`${round+1} of 5 · ${KIND[t.k]||t.k}`:`Townland ${rou
 $("tname").textContent=t.n;$("tga").textContent=t.ga;$("tmean").textContent=`“${t.m}”`;
 $("county").textContent="";$("hintb").hidden=false;$("rpts").hidden=true;$("steprow").classList.remove("done");
 $("clue").hidden=false;$("result").hidden=true;$("final").hidden=true;$("end").hidden=true;
-$("actbar").hidden=false;$("zoom").hidden=false;go.disabled=true;go.textContent="Tap the map to guess";dots();home();
+$("actbar").hidden=false;$("zoom").hidden=false;
+// Switching the button off would drop the keyboard's place on the page: hand it back to the map.
+if(document.activeElement===go&&map)map.getCanvas().focus({preventScroll:true});
+go.disabled=true;go.textContent="Tap the map to guess";dots();home();
 }
 // The hint names the county and nothing more: finding it on the map is still the player's job.
 $("hintb").addEventListener("click",()=>{hint=true;$("hintb").hidden=true;$("county").textContent="Co. "+cur().c});
@@ -334,7 +342,7 @@ go.addEventListener("click",()=>{
 if(round===5){end();return}
 if(!locked){
 if(!guess)return;
-locked=true;const t=cur(),truth=[t.lo,t.la];
+locked=true;lockedAt=performance.now();const t=cur(),truth=[t.lo,t.la];
 // Within FULL_KM of the centrepoint counts as exact (a city or a parish has no single point); the score falls away from there.
 // A big feature (a long lake, a line of cliffs) can set its own radius in km as "r".
 const d=km(guess[1],guess[0],t.la,t.lo),e=Math.exp(-Math.max(0,d-(t.r||FULL_KM))/35);
@@ -350,7 +358,8 @@ $("rfact").textContent=t.f;$("result").hidden=false;outline(tc||null,true);shape
 go.textContent=round<4?"Next place":"On to the final question";
 setLines([[guess,truth]]);mark(truth,"truth",t.n,guess[1]>truth[1]);
 fit(box([guess,truth]),{top:40,bottom:40,left:70,right:110},{maxZoom:9.5});
-}else if(round<4){round++;show()}
+}else if(performance.now()-lockedAt<400)return; // a double tap on "Lock it in" mustn't skip the result
+else if(round<4){round++;show()}
 else{round=5;dots();$("clue").hidden=true;$("result").hidden=true;$("actbar").hidden=true;clearMarks();outline(null);shape(null);
 $("zoom").hidden=true;$("final").hidden=false;$("fout").innerHTML="";$("fin").value="";$("fin").disabled=false;$("fform").hidden=false;home();$("fin").focus()}
 });
@@ -361,6 +370,7 @@ const hit=F.find(a=>a.w.includes(v));fscore=hit?hit.p:0;fans=v;$("fin").disabled
 const rows=F.map(a=>`<div><span>${a.g.split(" — ")[0]}</span><b style="width:${a.p}%;${a===hit?'':'opacity:.3'}"></b><span>${a.p}</span></div>`).join("");
 $("fout").innerHTML=`<div class="res"><div class="row"><span>${hit?hit.g:"Not one we know — 0 points"}</span><span class="pts">+${fscore}</span></div><div class="tiers">${rows}</div></div>`;
 $("fform").querySelector("button").hidden=true;
+$("fout").scrollIntoView({block:"nearest"}); // on a short screen the card scrolls: show the score
 $("actbar").hidden=false;go.disabled=false;go.textContent="See today’s journey";go.focus();
 });
 // ---- Recording the game ----------------------------------------------
@@ -417,7 +427,8 @@ $("snext").addEventListener("click",()=>story((si+1)%played.length,true));
 $("fold").addEventListener("click",()=>fold(!$("end").classList.contains("folded")));
 $("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copied").textContent="Copied."}catch(e){$("copied").textContent="Couldn’t copy — select the text above instead."}});
 $("again").addEventListener("click",()=>{if(ki<=0)return;set=1;load(ki-1)});
-$("helpb").addEventListener("click",()=>$("help").showModal());
+// The dialog puts the cursor on "Got it", at its foot; on a short screen that scrolls the rules away.
+$("helpb").addEventListener("click",()=>{$("help").showModal();$("help").scrollTop=0});
 function load(i){ki=i;const k=keys[i],d=DAYS[k];T=d.townlands;FQ=d.final;F=FQ.a;dayN=dnum(k);round=0;scores=[];played=[];fscore=null;fans=null;
 $("fq").textContent=FQ.q;$("fnote").textContent=FQ.note||"";$("fform").querySelector("button").hidden=false;show()}
 fetch("days.json").then(r=>r.json()).then(j=>{DAYS=j.days;START=j.start||START;const t=ymd(new Date());keys=Object.keys(DAYS).filter(k=>k<=t).sort();if(!keys.length)keys=[Object.keys(DAYS).sort()[0]];load(keys.length-1)}).catch(()=>{$("tname").textContent="Couldn’t load today’s game";$("step").textContent="Try again in a moment"});
