@@ -23,7 +23,7 @@ The agreed direction, and where it stands.
 
 ## Tables
 - `places`, `final_answers` and `counties`: a copy of `days.json` and `counties.json` (day, round, centrepoint, county outline, accepted final answers). The database needs it to score a guess and to name the most-missed places. `days.json` stays the source of truth; a script copies it across whenever `main` changes.
-- `plays`: one row per user per day (primary key `user_id, day`): each round's guess, hint flag and score, the final answer and its score, the total.
+- `plays`: one row per user per day (primary key `user_id, day`): each round's guess (both guesses where a second was made), hint flag and score, the final answer and its score, the total.
 - `profiles`: `user_id`, display name.
 - `leagues` and `league_members`.
 

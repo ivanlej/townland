@@ -41,7 +41,7 @@ create table if not exists public.final_answers (
 create table if not exists public.plays (
   user_id      uuid        not null references auth.users (id) on delete cascade,
   day          date        not null,
-  guesses      jsonb       not null,                       -- [{lo, la, hint, km, score, right_county}] in round order
+  guesses      jsonb       not null,                       -- [{lo, la, hint, km, score, right_county}] in round order; lo2, la2, km2 too after a second guess
   scores       smallint[]  not null,
   final_answer text,
   final_label  text,
@@ -70,7 +70,9 @@ grant all on public.counties, public.places, public.final_answers, public.plays 
 -- ---- submit_play: score a finished game and save it ------------------------------------
 -- The same rules as the page (index.html): e = exp(-max(0, km - r)/35), with r = 5 km unless
 -- the place sets its own; 100*e by distance, or 50 + 50*e inside the right county; a hint
--- halves it. The first game a player sends for a day is the one that counts.
+-- halves it. Rounds 4 and 5 take a second guess (lo2, la2) when the first scores under 75: it
+-- scores three-quarters of its worth and the better of the two counts (TWO_FROM, RETRY_UNDER and
+-- SECOND in the page). The first game a player sends for a day is the one that counts.
 create or replace function public.submit_play(p_day date, p_guesses jsonb, p_final text default null)
 returns public.plays
 language plpgsql security definer set search_path = public, extensions
@@ -88,6 +90,12 @@ declare
   v_e      double precision;
   v_right  boolean;
   v_s      integer;
+  v_lo2    double precision;
+  v_la2    double precision;
+  v_km2    double precision;
+  v_right2 boolean;
+  v_s2     integer;
+  v_one    jsonb;
   v_scores smallint[] := '{}';
   v_out    jsonb := '[]'::jsonb;
   v_final  text := nullif(left(lower(btrim(coalesce(p_final, ''))), 60), '');
@@ -118,10 +126,28 @@ begin
       select 1 from public.counties c
       where c.name = v_place.county and st_contains(c.geom, st_setsrid(st_makepoint(v_lo, v_la), 4326)));
     v_s := round((case when v_right then 50 + 50 * v_e else 100 * v_e end)::numeric);
+    v_one := jsonb_build_object('lo', v_lo, 'la', v_la, 'hint', v_hint, 'km', round(v_km::numeric, 1));
+
+    -- The second guess, where the page would have offered one.
+    v_lo2 := (v_g ->> 'lo2')::double precision;
+    v_la2 := (v_g ->> 'la2')::double precision;
+    if v_place.round >= 4 and v_s < 75 and v_lo2 is not null and v_la2 is not null then
+      if v_lo2 not between -180 and 180 or v_la2 not between -90 and 90 then raise exception 'guess % is not a point on the map', v_place.round; end if;
+      v_km2 := 12742 * asin(least(1, sqrt(
+        power(sin(radians(v_place.la - v_la2) / 2), 2) +
+        cos(radians(v_la2)) * cos(radians(v_place.la)) * power(sin(radians(v_place.lo - v_lo2) / 2), 2))));
+      v_e := exp(-greatest(0, v_km2 - coalesce(v_place.r, 5)) / 35);
+      v_right2 := exists (
+        select 1 from public.counties c
+        where c.name = v_place.county and st_contains(c.geom, st_setsrid(st_makepoint(v_lo2, v_la2), 4326)));
+      v_s2 := round((0.75 * (case when v_right2 then 50 + 50 * v_e else 100 * v_e end))::numeric);
+      if v_s2 >= v_s then v_s := v_s2; v_right := v_right2; end if;
+      v_one := v_one || jsonb_build_object('lo2', v_lo2, 'la2', v_la2, 'km2', round(v_km2::numeric, 1));
+    end if;
     if v_hint then v_s := round(v_s::numeric / 2); end if;
 
     v_scores := v_scores || v_s::smallint;
-    v_out := v_out || jsonb_build_object('lo', v_lo, 'la', v_la, 'hint', v_hint, 'km', round(v_km::numeric, 1), 'score', v_s, 'right_county', v_right);
+    v_out := v_out || (v_one || jsonb_build_object('score', v_s, 'right_county', v_right));
   end loop;
 
   if v_final is not null then

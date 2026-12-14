@@ -54,6 +54,8 @@ header h1{font-size:24px;flex:none}
 .big{font-size:clamp(26px,7.5vw,36px);margin:0 0 2px;overflow-wrap:anywhere}
 .ga{font-size:16px;font-style:italic;color:var(--acc);font-weight:600;line-height:1.35}
 .mean{font-size:14px;color:var(--soft);line-height:1.4}
+.fb{font-size:14px;font-weight:600;line-height:1.4;margin-top:4px}
+.step.done #step{white-space:normal}
 
 #map{position:absolute;inset:0;font:inherit}
 #map canvas{cursor:crosshair}
@@ -68,6 +70,8 @@ header h1{font-size:24px;flex:none}
 .mk.guess{background:#ff3d8b}
 .mk.truth{background:#ffd23f}
 .mk.sm{width:12px;height:12px;border-width:2px}
+/* A first guess that has been followed by a second: hollow. */
+.mk.guess.old{background:transparent;border-color:#ff3d8b}
 /* At the end the places can be tapped for their story; ::after widens the target. */
 .mk.tap{pointer-events:auto;cursor:pointer}.mk.tap::after{content:"";position:absolute;inset:-14px}
 .mk.tap:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -112,7 +116,7 @@ dialog ul{margin:0 0 14px;padding-left:20px;display:grid;gap:6px;font-size:15px}
 dialog button{width:100%}
 /* Short phones: tighter cards so more of the map shows. */
 @media (max-height:600px) and (max-aspect-ratio:4/5){
-header h1{font-size:21px}.card{padding:8px 12px}.big{font-size:24px}.ga{font-size:14px}.mean,.fact{font-size:13px}.step .pts{font-size:26px}
+header h1{font-size:21px}.card{padding:8px 12px}.big{font-size:24px}.ga{font-size:14px}.mean,.fact,.fb{font-size:13px}.step .pts{font-size:26px}
 }
 /* Landscape and desktop: the cards in a column on the left, the map beside them.
    The map is kept no wider than 1.3x its height (layout() in the script): the tiles
@@ -146,6 +150,7 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <h2 class="big" id="tname"></h2>
 <div class="ga" id="tga"></div>
 <div class="mean" id="tmean"></div>
+<div class="fb" id="fb" hidden></div>
 </section>
 
 <section class="card final" id="final" hidden>
@@ -196,6 +201,7 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <li>Tap the map where you think each one is, then lock it in. Drag to move the map; pinch, or use + and −, to zoom.</li>
 <li>Up to 100 points for closeness: anywhere within 5 km scores the full 100. Land in the right county for at least 50.</li>
 <li>The county hint names the county but halves your points.</li>
+<li>The last two places are the hard ones. If your first guess there scores under 75, you’re told how far off it was and in which direction, and you guess again. A second guess scores three-quarters, and you keep the better of the two.</li>
 <li>At the end, tap any place on the map, or zoom in on it, for a short history.</li>
 <li>Finish by naming a place-name word: rarer answers score more. Those scores are estimates until real players’ answers are counted.</li>
 <li>Names, meanings and locations are checked against logainm.ie and townlands.ie.</li>
@@ -215,7 +221,12 @@ const dnum=k=>Math.round((new Date(k+"T12:00")-new Date(START+"T12:00"))/864e5)+
 let keys=[],ki=0,dayN=1;
 const FULL_KM=5;
 let set=0,round=0,guess=null,hint=false,locked=false,scores=[],played=[],fscore=null;
-let ended=false,si=-1,jz=0,quiet=false,lockedAt=0; // end screen: which place's story shows, and the journey view's zoom
+let ended=false,si=-1,jz=0,quiet=false; // end screen: which place's story shows, and the journey view's zoom
+let lockedAt=0; // when the button last locked a guess, so a double tap can't run on to the next step
+// The last two places (rounds from TWO_FROM, counting from 0) allow a second guess when the first scores
+// under RETRY_UNDER. It scores SECOND of its worth and the better of the two counts. "first" holds the
+// first guess while the second is awaited. The same numbers are in submit_play (supabase/schema.sql).
+const TWO_FROM=3,RETRY_UNDER=75,SECOND=.75;let first=null,gm=null;
 
 // ---- Map -------------------------------------------------------------
 // The tiles in tiles/ (see tools/fetch_tiles.js) come in three areas, and the map
@@ -243,6 +254,7 @@ sat:{type:"raster",tiles:[TILES],tileSize:TILE,minzoom:9,maxzoom:10,bounds:SAT_B
 detail:{type:"raster",tiles:[TILES],tileSize:TILE,minzoom:11,maxzoom:11,bounds:IRELAND.flat()},
 county:{type:"geojson",data:EMPTY},
 shape:{type:"geojson",data:EMPTY},
+ring:{type:"geojson",data:EMPTY},
 lines:{type:"geojson",data:EMPTY}},
 layers:[
 {id:"sea",type:"background",paint:{"background-color":"#172a4b"}},
@@ -255,6 +267,8 @@ layers:[
 {id:"shape-fill",type:"fill",source:"shape",paint:{"fill-color":"#a6ff00","fill-opacity":.3}},
 {id:"shape-case",type:"line",source:"shape",paint:{"line-color":"#000","line-opacity":.55,"line-width":5},layout:{"line-join":"round","line-cap":"round"}},
 {id:"shape-line",type:"line",source:"shape",paint:{"line-color":"#a6ff00","line-width":2.5},layout:{"line-join":"round","line-cap":"round"}},
+{id:"ring-case",type:"line",source:"ring",paint:{"line-color":"#000","line-opacity":.5,"line-width":4.5}},
+{id:"ring",type:"line",source:"ring",paint:{"line-color":"#ff3d8b","line-width":2}},
 {id:"line-case",type:"line",source:"lines",paint:{"line-color":"#000","line-opacity":.55,"line-width":4.5},layout:{"line-cap":"round"}},
 {id:"line",type:"line",source:"lines",paint:{"line-color":"#fff","line-width":2,"line-dasharray":[2,2]}}]},
 bounds:IRELAND,fitBoundsOptions:{padding:10},maxBounds:MAP_BOUNDS,maxZoom:10.5,
@@ -296,8 +310,15 @@ const SHAPES={};let shapeFor=null;
 async function shape(t){shapeFor=t;setData("shape",EMPTY);if(!t||!t.g)return;
 try{const f=SHAPES[t.g]||(SHAPES[t.g]=await(await fetch(`shapes/${encodeURIComponent(t.g)}.json`)).json());if(shapeFor===t)setData("shape",f)}catch(e){}}
 function mark(ll,cls,label,below){if(!map)return null;const e=document.createElement("div");e.className="mk "+cls;if(label){const l=document.createElement("span");l.className="mlabel"+(below?" below":"");l.textContent=label;e.appendChild(l)}markers.push(new maplibregl.Marker({element:e}).setLngLat(ll).addTo(map));return e}
-function clearMarks(){markers.forEach(m=>m.remove());markers=[];setLines([])}
-function place(ll){if(locked||$("clue").hidden)return;guess=ll;clearMarks();mark(ll,"guess");go.disabled=false;go.textContent="Lock it in"}
+function clearMarks(){markers.forEach(m=>m.remove());markers=[];gm=null;setLines([]);setData("ring",EMPTY)}
+// A tap moves the guess. Only its own marker is replaced: a hollow first guess and its ring stay.
+function place(ll){if(locked||$("clue").hidden)return;guess=ll;if(gm){const m=markers.find(m=>m.getElement()===gm);m.remove();markers=markers.filter(x=>x!==m)}gm=mark(ll,"guess");go.disabled=false;go.textContent="Lock it in"}
+// The ring for the second guess: every point d km from the first guess. And the way from a to b, in words.
+const RAD=Math.PI/180;
+function ringOf([lo,la],d){const pts=[],a=d/6371,p=la*RAD;for(let i=0;i<=120;i++){const b=i/120*2*Math.PI,q=Math.asin(Math.sin(p)*Math.cos(a)+Math.cos(p)*Math.sin(a)*Math.cos(b));
+pts.push([lo+Math.atan2(Math.sin(b)*Math.sin(a)*Math.cos(p),Math.cos(a)-Math.sin(p)*Math.sin(q))/RAD,q/RAD])}return pts}
+const WAYS=["north","north-east","east","south-east","south","south-west","west","north-west"];
+function way(a,b){const p=a[1]*RAD,q=b[1]*RAD,l=(b[0]-a[0])*RAD,t=Math.atan2(Math.sin(l)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(l))/RAD;return WAYS[Math.round((t+360)%360/45)%8]}
 const box=pts=>[[Math.min(...pts.map(p=>p[0])),Math.min(...pts.map(p=>p[1]))],[Math.max(...pts.map(p=>p[0])),Math.max(...pts.map(p=>p[1]))]];
 $("zin").addEventListener("click",()=>map&&map.zoomIn({duration:ms(250)}));
 $("zout").addEventListener("click",()=>map&&map.zoomOut({duration:ms(250)}));
@@ -325,7 +346,7 @@ const KIND={city:"City",town:"Town",village:"Village",landmark:"Landmark",mounta
 const cur=()=>T[round];
 function dots(){$("dots").innerHTML=[0,1,2,3,4,5].map(i=>`<i class="${i<=round?'on':''}"></i>`).join('')}
 function show(){
-const t=cur();locked=false;guess=null;hint=false;ended=false;si=-1;$("story").hidden=true;clearMarks();
+const t=cur();locked=false;guess=null;hint=false;first=null;ended=false;si=-1;$("story").hidden=true;$("fb").hidden=true;clearMarks();
 $("meta").textContent=`#${dayN}${set?" · earlier game":""}`;
 $("step").textContent=t.k?`${round+1} of 5 · ${KIND[t.k]||t.k}`:`Townland ${round+1} of 5`;outline(null);shape(null);
 $("tname").textContent=t.n;$("tga").textContent=t.ga;$("tmean").textContent=`“${t.m}”`;
@@ -336,28 +357,44 @@ $("actbar").hidden=false;$("zoom").hidden=false;
 if(document.activeElement===go&&map)map.getCanvas().focus({preventScroll:true});
 go.disabled=true;go.textContent="Tap the map to guess";dots();home();
 }
+// One guess, scored before rounding. Within FULL_KM of the centrepoint counts as exact (a city or a
+// parish has no single point) and the score falls away from there; a big feature (a long lake, a line
+// of cliffs) can set its own radius in km as "r". Right county: at least 50, plus half the distance
+// score, so never less than distance alone.
+function rate(g,t){const d=km(g[1],g[0],t.la,t.lo),e=Math.exp(-Math.max(0,d-(t.r||FULL_KM))/35);
+const tc=countyNamed(t.c),pick=COUNTIES.length?countyAt(g):null,right=!!tc&&pick===tc;return{d,tc,pick,right,base:right?50+50*e:100*e}}
+// Asking for the second guess: the first stays on the map, hollow, with a ring at its distance from
+// the place, and the card says which way to go. The county, the outline and the place stay hidden.
+function second(f){const t=cur();first=f;guess=null;lockedAt=performance.now();clearMarks();mark(f.ll,"guess old");
+const ring=ringOf(f.ll,f.d),b=box(ring),I=IRELAND;setData("ring",{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:ring}});
+$("fb").textContent=`First guess: ${Math.round(f.d)} km off. It’s to the ${way(f.ll,[t.lo,t.la])}, somewhere on the ring.`;$("fb").hidden=false;
+$("hintb").hidden=true;if(document.activeElement===go&&map)map.getCanvas().focus({preventScroll:true});go.disabled=true;go.textContent="Tap the map to guess again";
+fit([[Math.max(b[0][0],I[0][0]),Math.max(b[0][1],I[0][1])],[Math.min(b[1][0],I[1][0]),Math.min(b[1][1],I[1][1])]],{top:24,bottom:24,left:24,right:64},{maxZoom:9})}
 // The hint names the county and nothing more: finding it on the map is still the player's job.
 $("hintb").addEventListener("click",()=>{hint=true;$("hintb").hidden=true;$("county").textContent="Co. "+cur().c});
 go.addEventListener("click",()=>{
 if(round===5){end();return}
 if(!locked){
 if(!guess)return;
-locked=true;lockedAt=performance.now();const t=cur(),truth=[t.lo,t.la];
-// Within FULL_KM of the centrepoint counts as exact (a city or a parish has no single point); the score falls away from there.
-// A big feature (a long lake, a line of cliffs) can set its own radius in km as "r".
-const d=km(guess[1],guess[0],t.la,t.lo),e=Math.exp(-Math.max(0,d-(t.r||FULL_KM))/35);
-// Right county: at least 50, plus half the distance score. Never less than distance alone.
-const tc=countyNamed(t.c),pick=COUNTIES.length?countyAt(guess):null,right=!!tc&&pick===tc;
-let s=Math.round(right?50+50*e:100*e);if(hint)s=Math.round(s/2);
-scores.push(s);played.push({guess,truth,n:t.n,t,s,hint});
-$("step").textContent=d<1?"Spot on":`${Math.round(d)} km away${hint?' · hint used':''}`;$("steprow").classList.add("done");
+const t=cur(),truth=[t.lo,t.la];let r=rate(guess,t),g=guess,other=null,kept=false;
+if(round>=TWO_FROM&&!first&&Math.round(r.base)<RETRY_UNDER){second({ll:guess,d:r.d,s:Math.round(r.base)});return}
+locked=true;lockedAt=performance.now();
+// After a second guess the better of the two counts: the first in full, the second at SECOND of its worth.
+// The result is then shown for the guess that counted, with the other one hollow beside it.
+let s=Math.round(r.base);
+if(first){const s2=Math.round(SECOND*r.base);kept=first.s>s2;s=Math.max(first.s,s2);other=kept?guess:first.ll;if(kept){g=first.ll;r=rate(g,t)}}
+if(hint)s=Math.round(s/2);
+const d=r.d,tc=r.tc,pick=r.pick,right=r.right;
+scores.push(s);played.push({guess:g,g1:first?first.ll:guess,g2:first?guess:null,truth,n:t.n,t,s,hint});
+$("step").textContent=(d<1?"Spot on":`${Math.round(d)} km away`)+(first?kept?" · first guess kept":" · second guess":"")+(hint?" · hint used":"");$("steprow").classList.add("done");
+$("fb").hidden=true;clearMarks();if(other)mark(other,"guess old");mark(g,"guess");
 $("county").textContent="";$("rpts").textContent=`+${s}`;$("rpts").hidden=false;$("hintb").hidden=true;
 $("rcounty").textContent="Co. "+t.c;const rp=$("rpick");rp.className=right?"ok":"";
 rp.textContent=!COUNTIES.length?"":right?"· right county ✓":pick?`· you picked Co. ${pick.properties.n}`:"· you picked the sea";
 $("rfact").textContent=t.f;$("result").hidden=false;outline(tc||null,true);shape(t);
 go.textContent=round<4?"Next place":"On to the final question";
-setLines([[guess,truth]]);mark(truth,"truth",t.n,guess[1]>truth[1]);
-fit(box([guess,truth]),{top:40,bottom:40,left:70,right:110},{maxZoom:9.5});
+setLines([[g,truth]]);mark(truth,"truth",t.n,g[1]>truth[1]);
+fit(box([g,truth]),{top:40,bottom:40,left:70,right:110},{maxZoom:9.5});
 }else if(performance.now()-lockedAt<400)return; // a double tap on "Lock it in" mustn't skip the result
 else if(round<4){round++;show()}
 else{round=5;dots();$("clue").hidden=true;$("result").hidden=true;$("actbar").hidden=true;clearMarks();outline(null);shape(null);
@@ -386,7 +423,7 @@ async function record(day,guesses,final){try{const c=await sb();
 if(!(await c.auth.getSession()).data.session&&(await c.auth.signInAnonymously()).error)return;
 await c.rpc("submit_play",{p_day:day,p_guesses:guesses,p_final:final})}catch(e){}}
 function end(){
-record(keys[ki],played.map(p=>({lo:p.guess[0],la:p.guess[1],hint:p.hint})),fans);
+record(keys[ki],played.map(p=>p.g2?{lo:p.g1[0],la:p.g1[1],lo2:p.g2[0],la2:p.g2[1],hint:p.hint}:{lo:p.g1[0],la:p.g1[1],hint:p.hint}),fans);
 $("final").hidden=true;$("actbar").hidden=true;$("zoom").hidden=false;$("end").hidden=false;$("story").hidden=true;ended=true;si=-1;
 const tot=scores.reduce((a,b)=>a+b,0)+fscore;
 $("total").textContent=`${tot} / 600`;

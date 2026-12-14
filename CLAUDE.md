@@ -4,6 +4,8 @@ Daily Irish place-name map game. Each day: 5 real places, easiest first (English
 
 Scoring per place, with `e = e^(−max(0, km − 5)/35)`: `100·e` by distance, so anywhere within 5 km (`FULL_KM`) scores the full 100; a guess inside the right county scores `50 + 50·e` instead (so at least 50, and never less than distance alone). The county hint names the county, without showing it on the map, and halves the score. The county outline appears only on the result, after the guess.
 
+Rounds 4 and 5 (the hard ones) allow a second guess when the first scores under 75 (before any hint halving): the first guess stays on the map, hollow, with a ring drawn at its distance from the place, and the card says how far off it was and in which of eight directions. Nothing else is shown until the second guess is locked in. A second guess scores three-quarters of its worth and the better of the two counts. The numbers are `TWO_FROM`, `RETRY_UNDER` and `SECOND` in `index.html`, repeated in `submit_play`. The hint can only be taken before the first guess.
+
 Live prototype (claude.ai artifact): https://claude.ai/artifact/6aYw59XutLjUP4vVGkJwg3
 
 ## Files
