@@ -11,6 +11,8 @@
 // at them, then choose one with --pick ("Inch Beach" is right for Inch Strand; an
 // electoral division called "Ballinamuck West ED" is not the village of Ballinamuck).
 //   npm run shape -- 2026-12-14 --dry    list the candidates, write nothing
+//   npm run shape -- 2026-12-21 1 --as Londonderry    search under another name (OpenStreetMap
+//                                        maps Derry as "Derry/Londonderry"); then --pick as usual
 //
 // The file is named after the OpenStreetMap object (r12553 = relation 12553) and the
 // place gets "g": "r12553". A place with no outline in OpenStreetMap (a mountain peak
@@ -26,9 +28,11 @@ const DAYS = path.join(root, 'days.json'), POOL = path.join(root, 'pool.json'), 
 const args = process.argv.slice(2);
 const dry = args.includes('--dry');
 const pickAt = args.includes('--pick') ? Number(args[args.indexOf('--pick') + 1]) : 0;
-const plain = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--pick');
+const searchAs = args.includes('--as') ? args[args.indexOf('--as') + 1] : '';
+const plain = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--pick' && args[i - 1] !== '--as');
 const which = plain[0], only = plain[1] ? Number(plain[1]) : 0;
 if (!which || (which !== 'pool' && !/^\d{4}-\d{2}-\d{2}$/.test(which))) { console.error('usage: npm run shape -- <YYYY-MM-DD | pool> [place number] [--pick n] [--dry]'); process.exit(1); }
+if (searchAs && !only) { console.error('--as needs a place number, so it is clear which place it is for'); process.exit(1); }
 if (pickAt && !only) { console.error('--pick needs a place number, so it is clear which place it is for'); process.exit(1); }
 
 const daysText = fs.readFileSync(DAYS, 'utf8');
@@ -114,7 +118,7 @@ async function candidates(t) {
   const d = 0.3, box = [t.lo - d, t.la + d, t.lo + d, t.la - d].join(',');
   // Search the English name, then the Irish one: Gaeltacht places are often mapped under it.
   const seen = new Map();
-  for (const q of [t.n, t.ga]) {
+  for (const q of searchAs ? [searchAs] : [t.n, t.ga]) {
     const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&polygon_geojson=1&viewbox=${box}&bounded=1&limit=10`;
     const res = await fetch(url, { headers: { 'User-Agent': 'townland-game-tools/1.0 (outlines for a daily place-name game)' }, signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error(`Nominatim answered ${res.status}`);
