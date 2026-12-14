@@ -126,10 +126,11 @@ header h1{font-size:21px}.card{padding:8px 12px}.big{font-size:24px}.ga{font-siz
 .panel{grid-area:1/1;padding:4px 0 6px calc(10px + env(safe-area-inset-left))}
 .mapbox{grid-area:1/2;justify-self:center;width:calc(100% - 20px);margin:0 10px;border-radius:14px}
 .attr{grid-area:2/1/3/3}
-#story{max-height:calc(100dvh - 90px)}
+#story,#end{max-height:calc(100dvh - 90px)}
 }
 @media (min-aspect-ratio:4/5) and (max-height:520px){
-header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding:8px 12px}.big{font-size:24px}.ga{font-size:14px}.mean,.fact{font-size:13px}.step .pts{font-size:26px}
+header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding:8px 12px}.big{font-size:24px}.ga{font-size:14px}.mean,.fact,.fb{font-size:13px}.step .pts{font-size:26px}
+#total{font-size:32px}.share{font-size:14px;padding:6px 10px;margin:6px 0}
 }
 [hidden]{display:none!important}
 </style>
@@ -180,6 +181,7 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <div class="step"><span id="endlab">Today’s journey</span><button class="ghost" id="fold" aria-expanded="true" aria-controls="endmore">See the map</button></div>
 <div class="pts" id="total"></div>
 <div id="endmore">
+<p class="small" id="streak" style="margin:2px 0 0" hidden></p>
 <div class="share" id="share"></div>
 <div class="bar"><button class="main" id="copy">Copy result</button><button class="ghost" id="again">Play yesterday’s</button></div>
 <p class="small" id="copied" aria-live="polite" style="margin:6px 0 0"></p>
@@ -205,6 +207,7 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <li>At the end, tap any place on the map, or zoom in on it, for a short history.</li>
 <li>Finish by naming a place-name word: rarer answers score more. Those scores are estimates until real players’ answers are counted.</li>
 <li>Names, meanings and locations are checked against logainm.ie and townlands.ie.</li>
+<li>One game a day. This device remembers your result and how many days in a row you’ve played; a refresh carries on where you were.</li>
 <li>Your finished game (where you tapped and what you answered) is saved without your name or email, to count how everyone did.</li>
 </ul>
 <form method="dialog"><button class="main">Got it</button></form>
@@ -222,6 +225,19 @@ let keys=[],ki=0,dayN=1;
 const FULL_KM=5;
 let set=0,round=0,guess=null,hint=false,locked=false,scores=[],played=[],fscore=null;
 let ended=false,si=-1,jz=0,quiet=false; // end screen: which place's story shows, and the journey view's zoom
+// ---- Remembering the game ---------------------------------------------
+// The browser keeps each day's game (localStorage, "townland.v1"): a refresh carries on where the
+// player was, a finished day shows its result again instead of a fresh game, and days finished while
+// they were the current game count towards the streak. It never leaves the browser. A game shown
+// before its day (the first day, ahead of the launch) is a preview and isn't kept. "?fresh" in the
+// address turns all of this off, for testing; so does a browser that refuses storage.
+const MEM="townland.v1",NOMEM=/[?&]fresh\b/.test(location.search);
+let mem={plays:{},streak:{n:0,last:""}},kept=false;
+try{const m=NOMEM?null:JSON.parse(localStorage.getItem(MEM));if(m&&m.plays&&m.streak)mem=m}catch(e){}
+function remember(){if(!kept)return;
+mem.plays[keys[ki]]={r:played.map(p=>({g:p.guess,g1:p.g1,g2:p.g2,s:p.s,hint:p.hint})),cur:played.length===round?{i:round,hint,first}:null,fin:fscore===null?null:{a:fans,s:fscore},done:ended};
+Object.keys(mem.plays).sort().slice(0,-14).forEach(k=>delete mem.plays[k]);
+try{localStorage.setItem(MEM,JSON.stringify(mem))}catch(e){}}
 let lockedAt=0; // when the button last locked a guess, so a double tap can't run on to the next step
 // The last two places (rounds from TWO_FROM, counting from 0) allow a second guess when the first scores
 // under RETRY_UNDER. It scores SECOND of its worth and the better of the two counts. "first" holds the
@@ -347,7 +363,6 @@ const cur=()=>T[round];
 function dots(){$("dots").innerHTML=[0,1,2,3,4,5].map(i=>`<i class="${i<=round?'on':''}"></i>`).join('')}
 function show(){
 const t=cur();locked=false;guess=null;hint=false;first=null;ended=false;si=-1;$("story").hidden=true;$("fb").hidden=true;clearMarks();
-$("meta").textContent=`#${dayN}${set?" · earlier game":""}`;
 $("step").textContent=t.k?`${round+1} of 5 · ${KIND[t.k]||t.k}`:`Townland ${round+1} of 5`;outline(null);shape(null);
 $("tname").textContent=t.n;$("tga").textContent=t.ga;$("tmean").textContent=`“${t.m}”`;
 $("county").textContent="";$("hintb").hidden=false;$("rpts").hidden=true;$("steprow").classList.remove("done");
@@ -369,9 +384,10 @@ function second(f){const t=cur();first=f;guess=null;lockedAt=performance.now();c
 const ring=ringOf(f.ll,f.d),b=box(ring),I=IRELAND;setData("ring",{type:"Feature",properties:{},geometry:{type:"LineString",coordinates:ring}});
 $("fb").textContent=`First guess: ${Math.round(f.d)} km off. It’s to the ${way(f.ll,[t.lo,t.la])}, somewhere on the ring.`;$("fb").hidden=false;
 $("hintb").hidden=true;if(document.activeElement===go&&map)map.getCanvas().focus({preventScroll:true});go.disabled=true;go.textContent="Tap the map to guess again";
-fit([[Math.max(b[0][0],I[0][0]),Math.max(b[0][1],I[0][1])],[Math.min(b[1][0],I[1][0]),Math.min(b[1][1],I[1][1])]],{top:24,bottom:24,left:24,right:64},{maxZoom:9})}
+fit([[Math.max(b[0][0],I[0][0]),Math.max(b[0][1],I[0][1])],[Math.min(b[1][0],I[1][0]),Math.min(b[1][1],I[1][1])]],{top:24,bottom:24,left:24,right:64},{maxZoom:9});remember()}
 // The hint names the county and nothing more: finding it on the map is still the player's job.
-$("hintb").addEventListener("click",()=>{hint=true;$("hintb").hidden=true;$("county").textContent="Co. "+cur().c});
+function useHint(){hint=true;$("hintb").hidden=true;$("county").textContent="Co. "+cur().c;remember()}
+$("hintb").addEventListener("click",useHint);
 go.addEventListener("click",()=>{
 if(round===5){end();return}
 if(!locked){
@@ -385,7 +401,7 @@ let s=Math.round(r.base);
 if(first){const s2=Math.round(SECOND*r.base);kept=first.s>s2;s=Math.max(first.s,s2);other=kept?guess:first.ll;if(kept){g=first.ll;r=rate(g,t)}}
 if(hint)s=Math.round(s/2);
 const d=r.d,tc=r.tc,pick=r.pick,right=r.right;
-scores.push(s);played.push({guess:g,g1:first?first.ll:guess,g2:first?guess:null,truth,n:t.n,t,s,hint});
+scores.push(s);played.push({guess:g,g1:first?first.ll:guess,g2:first?guess:null,truth,n:t.n,t,s,hint});remember();
 $("step").textContent=(d<1?"Spot on":`${Math.round(d)} km away`)+(first?kept?" · first guess kept":" · second guess":"")+(hint?" · hint used":"");$("steprow").classList.add("done");
 $("fb").hidden=true;clearMarks();if(other)mark(other,"guess old");mark(g,"guess");
 $("county").textContent="";$("rpts").textContent=`+${s}`;$("rpts").hidden=false;$("hintb").hidden=true;
@@ -397,16 +413,17 @@ setLines([[g,truth]]);mark(truth,"truth",t.n,g[1]>truth[1]);
 fit(box([g,truth]),{top:40,bottom:40,left:70,right:110},{maxZoom:9.5});
 }else if(performance.now()-lockedAt<400)return; // a double tap on "Lock it in" mustn't skip the result
 else if(round<4){round++;show()}
-else{round=5;dots();$("clue").hidden=true;$("result").hidden=true;$("actbar").hidden=true;clearMarks();outline(null);shape(null);
-$("zoom").hidden=true;$("final").hidden=false;$("fout").innerHTML="";$("fin").value="";$("fin").disabled=false;$("fform").hidden=false;home();$("fin").focus()}
+else finalQ();
 });
+function finalQ(){round=5;dots();$("clue").hidden=true;$("result").hidden=true;$("end").hidden=true;$("story").hidden=true;$("actbar").hidden=true;clearMarks();outline(null);shape(null);
+$("zoom").hidden=true;$("final").hidden=false;$("fout").innerHTML="";$("fin").value="";$("fin").disabled=false;$("fform").hidden=false;home();$("fin").focus()}
 $("fform").addEventListener("submit",e=>{
 e.preventDefault();if($("fin").disabled)return;
 const v=$("fin").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");if(!v)return;
 const hit=F.find(a=>a.w.includes(v));fscore=hit?hit.p:0;fans=v;$("fin").disabled=true;$("fin").blur();
 const rows=F.map(a=>`<div><span>${a.g.split(" — ")[0]}</span><b style="width:${a.p}%;${a===hit?'':'opacity:.3'}"></b><span>${a.p}</span></div>`).join("");
 $("fout").innerHTML=`<div class="res"><div class="row"><span>${hit?hit.g:"Not one we know — 0 points"}</span><span class="pts">+${fscore}</span></div><div class="tiers">${rows}</div></div>`;
-$("fform").querySelector("button").hidden=true;
+$("fform").querySelector("button").hidden=true;remember();
 $("fout").scrollIntoView({block:"nearest"}); // on a short screen the card scrolls: show the score
 $("actbar").hidden=false;go.disabled=false;go.textContent="See today’s journey";go.focus();
 });
@@ -422,8 +439,17 @@ s.onload=()=>{try{ok(window.supabase.createClient(SB_URL,SB_KEY))}catch(e){no(e)
 async function record(day,guesses,final){try{const c=await sb();
 if(!(await c.auth.getSession()).data.session&&(await c.auth.signInAnonymously()).error)return;
 await c.rpc("submit_play",{p_day:day,p_guesses:guesses,p_final:final})}catch(e){}}
-function end(){
-record(keys[ki],played.map(p=>p.g2?{lo:p.g1[0],la:p.g1[1],lo2:p.g2[0],la2:p.g2[1],hint:p.hint}:{lo:p.g1[0],la:p.g1[1],hint:p.hint}),fans);
+// end(true) shows a finished game again from the browser's memory: nothing is saved or counted twice.
+function end(again){const k=keys[ki],now=ki===keys.length-1&&!set;
+if(!again){record(k,played.map(p=>p.g2?{lo:p.g1[0],la:p.g1[1],lo2:p.g2[0],la2:p.g2[1],hint:p.hint}:{lo:p.g1[0],la:p.g1[1],hint:p.hint}),fans);
+// The streak: games finished one after another, each while it was the current one.
+const st=mem.streak;if(kept&&now&&st.last!==k){st.n=ki>0&&st.last===keys[ki-1]?st.n+1:1;st.last=k}}
+round=5;dots();$("clue").hidden=true;$("result").hidden=true;
+const next=Object.keys(DAYS).some(d=>d>k),line=[];
+if(now&&kept&&mem.streak.last===k&&mem.streak.n>1)line.push(`${mem.streak.n} days in a row`);
+if(again)line.push(now?"Played today":"Already played");
+if(now&&kept&&next)line.push("Next game at midnight");
+$("streak").textContent=line.join(" · ");$("streak").hidden=!line.length;
 $("final").hidden=true;$("actbar").hidden=true;$("zoom").hidden=false;$("end").hidden=false;$("story").hidden=true;ended=true;si=-1;
 const tot=scores.reduce((a,b)=>a+b,0)+fscore;
 $("total").textContent=`${tot} / 600`;
@@ -438,7 +464,7 @@ setLines(played.map(p=>[p.guess,p.truth]));
 played.forEach((p,i)=>{mark(p.guess,"guess sm");const e=mark(p.truth,"truth sm tap",p.n);if(!e)return;
 e.tabIndex=0;e.setAttribute("role","button");e.setAttribute("aria-label",p.n+": its story");
 const open=v=>{v.stopPropagation();story(i,true)};e.addEventListener("click",open);e.addEventListener("keydown",v=>{if(v.key==="Enter"||v.key===" "){v.preventDefault();open(v)}})});
-fold(false);
+fold(false);remember();
 }
 // The end card folds down to a slim bar so the map of the day's guesses can be seen and explored.
 function fold(on,stay){$("end").classList.toggle("folded",on);$("fold").textContent=on?"Show result":"See the map";$("fold").setAttribute("aria-expanded",String(!on));
@@ -466,8 +492,18 @@ $("copy").addEventListener("click",async()=>{try{await navigator.clipboard.write
 $("again").addEventListener("click",()=>{if(ki<=0)return;set=1;load(ki-1)});
 // The dialog puts the cursor on "Got it", at its foot; on a short screen that scrolls the rules away.
 $("helpb").addEventListener("click",()=>{$("help").showModal();$("help").scrollTop=0});
-function load(i){ki=i;const k=keys[i],d=DAYS[k];T=d.townlands;FQ=d.final;F=FQ.a;dayN=dnum(k);round=0;scores=[];played=[];fscore=null;fans=null;
-$("fq").textContent=FQ.q;$("fnote").textContent=FQ.note||"";$("fform").querySelector("button").hidden=false;show()}
+function load(i){ki=i;const k=keys[i],d=DAYS[k];T=d.townlands;FQ=d.final;F=FQ.a;dayN=dnum(k);round=0;scores=[];played=[];fscore=null;fans=null;ended=false;
+$("meta").textContent=`#${dayN}${set?" · earlier game":""}`;
+$("fq").textContent=FQ.q;$("fnote").textContent=FQ.note||"";$("fform").querySelector("button").hidden=false;
+kept=!NOMEM&&k<=ymd(new Date());const m=kept&&mem.plays[k];
+// Carry on a game this browser remembers: its finished rounds, then wherever the player had got to.
+if(m)try{const R=m.r.slice(0,5).map((x,j)=>({guess:x.g,g1:x.g1,g2:x.g2,truth:[T[j].lo,T[j].la],n:T[j].n,t:T[j],s:+x.s||0,hint:!!x.hint}));
+if(R.some(p=>!Array.isArray(p.guess)||!Array.isArray(p.g1)))throw 0;
+played=R;scores=R.map(p=>p.s);round=R.length;
+if(m.fin&&round===5){fscore=+m.fin.s||0;fans=m.fin.a;end(!!m.done);return}
+if(round===5){finalQ();return}
+show();if(m.cur&&m.cur.i===round){if(m.cur.hint)useHint();if(m.cur.first)second(m.cur.first)}return}catch(e){round=0;scores=[];played=[];fscore=null;fans=null}
+show()}
 fetch("days.json").then(r=>r.json()).then(j=>{DAYS=j.days;START=j.start||START;const t=ymd(new Date());keys=Object.keys(DAYS).filter(k=>k<=t).sort();if(!keys.length)keys=[Object.keys(DAYS).sort()[0]];load(keys.length-1)}).catch(()=>{$("tname").textContent="Couldn’t load today’s game";$("step").textContent="Try again in a moment"});
 </script>
 </body>
