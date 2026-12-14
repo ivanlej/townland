@@ -3,16 +3,27 @@
 //
 //   npm run check
 //
+// With a Logainm API key it also checks every place whose "src" names a logainm.ie
+// page (logainm.ie/en/<id>) against the Logainm record: English name, Irish name,
+// county and centrepoint. The key is read from LOGAINM_API_KEY, in the environment
+// or in a .env file beside package.json (never committed). Get one from the Gaois
+// Developer Hub: https://www.gaois.ie/en/technology/developers/. Without a key, or
+// with --offline, that part is skipped. The API has no explanatory note, so
+// meanings ("m") still have to be checked by reading the page in "src".
+//
 // Errors exit with status 1. Warnings (older days without the ramp, points within
-// a few hundred metres of a county line) are printed but don't fail.
+// a few hundred metres of a county line, Logainm unreachable) are printed but
+// don't fail.
 const fs = require('fs');
 const path = require('path');
 const root = path.resolve(__dirname, '..');
 const days = JSON.parse(fs.readFileSync(path.join(root, 'days.json'), 'utf8'));
 const counties = JSON.parse(fs.readFileSync(path.join(root, 'counties.json'), 'utf8')).features;
 
-// Kinds, easiest first. Q1 must be a city of over 50,000 people.
-const KINDS = ['city', 'town', 'village', 'landmark', 'townland'];
+// Kinds, easiest first. Q1 must be a city of over 50,000 people. The natural features
+// (a peak, cliffs, a beach, a lake) sit with landmarks and villages in the middle rounds.
+const KINDS = ['city', 'town', 'village', 'landmark', 'mountain', 'cliff', 'beach', 'lake', 'townland'];
+const NATURAL = ['mountain', 'cliff', 'beach', 'lake'];
 const norm = s => String(s).toLowerCase().replace(/^(co\.?|county)\s+/, '').trim();
 const findCounty = name => counties.find(f => f.properties.n.toLowerCase().split('/').some(n => n === norm(name)) || norm(f.properties.n) === norm(name));
 
@@ -42,14 +53,66 @@ function kmToEdge(x, y, f) {
   return best;
 }
 
+// ---- Logainm ---------------------------------------------------------
+try { process.loadEnvFile(path.join(root, '.env')); } catch {}
+const KEY = process.argv.includes('--offline') ? '' : (process.env.LOGAINM_API_KEY || '').trim();
+const API = 'https://www.logainm.ie/api/v1.1/';
+const logainmId = src => (String(src).match(/logainm\.ie\/(?:en|ga)\/(\d+)/) || [])[1];
+const same = (a, b) => String(a).normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase() === String(b).normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+function km(la1, lo1, la2, lo2) {
+  const r = Math.PI / 180, a = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(a));
+}
+// How far a centrepoint may sit from Logainm's before it is a warning, then an error.
+// A landmark is often a point inside the townland Logainm records, so it gets more room.
+// So does a natural feature: Logainm's point for a lake or a line of cliffs can be anywhere on it.
+const NEAR_KM = 1, FAR_KM = { landmark: 6, mountain: 6, cliff: 6, beach: 6, lake: 10 }, FAR_DEFAULT = 3;
+const queue = []; // places to check against Logainm once the file itself has been read
+
+async function checkLogainm({ at, t, id }) {
+  let res;
+  try { res = await fetch(API + id, { headers: { 'X-Api-Key': KEY }, signal: AbortSignal.timeout(15000) }); }
+  catch (e) { warn(at, `could not reach Logainm for ${id} (${e.cause?.code || e.name}); not checked`); return; }
+  if (res.status === 401 || res.status === 403) return 'key';
+  if (res.status === 404) { err(at, `logainm.ie/en/${id} in "src" does not exist`); return; }
+  if (!res.ok) { warn(at, `Logainm answered ${res.status} for ${id}; not checked`); return; }
+  const p = await res.json();
+  const names = lang => (p.placenames || []).filter(n => n.language === lang);
+  for (const [lang, mine, label] of [['en', t.n, 'English name "n"'], ['ga', t.ga, 'Irish name "ga"']]) {
+    const all = names(lang), main = all.filter(n => n.main).map(n => n.wording);
+    const hit = all.find(n => same(n.wording, mine));
+    if (!all.length) warn(at, `Logainm ${id} has no ${lang === 'en' ? 'English' : 'Irish'} name to compare with "${mine}"`);
+    else if (!hit) err(at, `${label} is "${mine}" but Logainm ${id} has ${all.map(n => `"${n.wording}"`).join(', ')}`);
+    else if (!hit.main && main.length) warn(at, `${label} "${mine}" is not Logainm's main form (${main.map(n => `"${n}"`).join(', ')})`);
+    else if (hit.wording.normalize('NFC') !== String(mine).normalize('NFC').trim()) warn(at, `${label} is written "${mine}"; Logainm writes "${hit.wording}"`);
+  }
+  const inCounties = (p.includedIn || []).filter(x => x.category && same(x.category.nameEN, 'county'));
+  const mineC = findCounty(t.c);
+  if (inCounties.length && mineC && !inCounties.some(x => findCounty(x.nameEN) === mineC))
+    err(at, `county is "${t.c}" but Logainm ${id} is in ${inCounties.map(x => 'Co. ' + x.nameEN).join(', ')}`);
+  const pts = (p.geography && p.geography.coordinates) || [];
+  if (!pts.length) warn(at, `Logainm ${id} has no coordinates; centrepoint not checked`);
+  else {
+    const d = Math.min(...pts.map(c => km(t.la, t.lo, c.latitude, c.longitude)));
+    const far = FAR_KM[t.k] || FAR_DEFAULT;
+    if (d > far) err(at, `centrepoint is ${d.toFixed(1)} km from Logainm's for ${id} (limit ${far} km for a ${t.k || 'place'})`);
+    else if (d > NEAR_KM) warn(at, `centrepoint is ${d.toFixed(1)} km from Logainm's for ${id}`);
+  }
+  return 'ok';
+}
+
 let errors = 0, warnings = 0;
 const err = (d, m) => { errors++; console.log(`ERROR ${d}: ${m}`); };
 const warn = (d, m) => { warnings++; console.log(`warn  ${d}: ${m}`); };
 
-for (const [day, d] of Object.entries(days.days).sort()) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) err(day, 'key is not YYYY-MM-DD');
+// pool.json: places drafted ahead of time. Each is checked like a place in a day.
+const poolFile = path.join(root, 'pool.json');
+const pool = fs.existsSync(poolFile) ? JSON.parse(fs.readFileSync(poolFile, 'utf8')).places || [] : [];
+for (const [day, d] of [...Object.entries(days.days).sort(), ...(pool.length ? [['pool', { townlands: pool }]] : [])]) {
+  const isPool = day === 'pool';
+  if (!isPool && !/^\d{4}-\d{2}-\d{2}$/.test(day)) err(day, 'key is not YYYY-MM-DD');
   const T = d.townlands || [];
-  if (T.length !== 5) err(day, `has ${T.length} places, expected 5`);
+  if (!isPool && T.length !== 5) err(day, `has ${T.length} places, expected 5`);
   const seen = new Set();
   T.forEach((t, i) => {
     const at = `${day} #${i + 1} ${t.n}`;
@@ -61,10 +124,17 @@ for (const [day, d] of Object.entries(days.days).sort()) {
       if (!t.hs) err(at, 'history ("h") has no sources ("hs")');
     }
     if (t.k !== undefined && !KINDS.includes(t.k)) err(at, `unknown kind "${t.k}" (use ${KINDS.join(', ')})`);
+    // "r": the full-marks radius in km, for a feature too big for the usual 5 km.
+    if (t.r !== undefined && !(t.r > 5 && t.r <= 15)) err(at, `full-marks radius "r" is ${t.r}; leave it out for the usual 5 km, or use more than 5 and at most 15`);
+    if (t.r !== undefined && !NATURAL.includes(t.k)) warn(at, `"r" is meant for natural features (${NATURAL.join(', ')}), not a ${t.k || 'place'}`);
+    const id = logainmId(t.src);
+    if (id) queue.push({ at, t, id });
     if (!(t.la > 51.3 && t.la < 55.5 && t.lo > -10.7 && t.lo < -5.3)) err(at, `centrepoint ${t.la}, ${t.lo} is outside Ireland`);
     const c = findCounty(t.c);
     if (!c) { err(at, `county "${t.c}" is not one of the 32 in counties.json`); return; }
-    if (seen.has(c.properties.n)) warn(at, `second place in Co. ${c.properties.n} on the same day`);
+    if (isPool && !['draft', 'ready'].includes(t.status)) err(at, `pool status is "${t.status}"; use "draft" or "ready"`);
+    if (isPool && !t.k) err(at, 'a pool place needs a kind ("k")');
+    if (!isPool && seen.has(c.properties.n)) warn(at, `second place in Co. ${c.properties.n} on the same day`);
     seen.add(c.properties.n);
     if (!inFeature(t.lo, t.la, c)) {
       const actual = countyAt(t.lo, t.la), km = kmToEdge(t.lo, t.la, c);
@@ -73,14 +143,32 @@ for (const [day, d] of Object.entries(days.days).sort()) {
       else err(at, `centrepoint is in ${where}, ${km.toFixed(1)} km from Co. ${c.properties.n}`);
     }
   });
+  if (isPool) continue;
   // The ramp: Q1 a city, then no easier kind than the one before (landmark and village may swap).
   if (T.every(t => t.k)) {
     if (T[0].k !== 'city') warn(day, `Q1 is a ${T[0].k}; the ramp starts with a city of over 50,000 people`);
     if (T[4] && T[4].k === 'city') err(day, 'Q5 is a city; the last round should be the hardest');
+    if (NATURAL.includes(T[0].k) || (T[4] && NATURAL.includes(T[4].k))) warn(day, 'a natural feature is in round 1 or 5; they belong in rounds 2 to 4');
+    if (T.filter(t => NATURAL.includes(t.k)).length > 2) warn(day, 'more than two natural features; keep most of the day to named places');
   } else warn(day, 'no "k" (kind) on every place, so the difficulty ramp is not checked');
   const F = d.final;
   if (!F || !F.q || !Array.isArray(F.a) || !F.a.length) err(day, 'missing final question');
   else F.a.forEach(a => { if (!Array.isArray(a.w) || !a.g || !(a.p > 0 && a.p <= 100)) err(day, `bad final answer ${JSON.stringify(a)}`); });
 }
-console.log(`\n${Object.keys(days.days).length} days checked: ${errors} errors, ${warnings} warnings`);
-process.exit(errors ? 1 : 0);
+(async () => {
+  const places = Object.values(days.days).reduce((n, d) => n + (d.townlands || []).length, 0) + pool.length;
+  let logainm;
+  if (!KEY) logainm = `Logainm not checked (${process.argv.includes('--offline') ? '--offline' : 'no LOGAINM_API_KEY'})`;
+  else {
+    let done = 0, badKey = false;
+    for (const q of queue) {
+      const r = await checkLogainm(q);
+      if (r === 'key') { badKey = true; break; }
+      if (r === 'ok') done++;
+    }
+    if (badKey) err('Logainm', 'the API refused LOGAINM_API_KEY; check the key in .env');
+    logainm = `${done} of ${places} places checked against Logainm (${places - queue.length} have no logainm.ie/en/<id> in "src")`;
+  }
+  console.log(`\n${Object.keys(days.days).length} days${pool.length ? ` and ${pool.length} pool places` : ''} checked: ${errors} errors, ${warnings} warnings. ${logainm}`);
+  process.exit(errors ? 1 : 0);
+})();

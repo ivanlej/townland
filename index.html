@@ -189,8 +189,8 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <ul>
 <li>Five real Irish places a day, easiest first: from big, well-known places down to an ordinary townland.</li>
 <li>Tap the map where you think each one is, then lock it in. Drag to move the map; pinch, or use + and −, to zoom.</li>
-<li>Up to 100 points for closeness. Land in the right county for at least 50.</li>
-<li>The county hint outlines the county on the map but halves your points.</li>
+<li>Up to 100 points for closeness: anywhere within 5 km scores the full 100. Land in the right county for at least 50.</li>
+<li>The county hint names the county but halves your points.</li>
 <li>At the end, tap any place on the map, or zoom in on it, for a short history.</li>
 <li>Finish by naming a place-name word: rarer answers score more. Those scores are estimates until real players’ answers are counted.</li>
 <li>Names, meanings and locations are checked against logainm.ie and townlands.ie.</li>
@@ -207,6 +207,7 @@ const go=$("go"),mapbox=$("mapbox"),ptop=$("ptop"),pbot=$("pbot");
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const dnum=k=>Math.round((new Date(k+"T12:00")-new Date(START+"T12:00"))/864e5)+1;
 let keys=[],ki=0,dayN=1;
+const FULL_KM=5;
 let set=0,round=0,guess=null,hint=false,locked=false,scores=[],played=[],fscore=null;
 let ended=false,si=-1,jz=0,quiet=false; // end screen: which place's story shows, and the journey view's zoom
 
@@ -274,7 +275,7 @@ const fit=(b,m,o={})=>{if(!map)return;layout();quiet=true;map.resize();quiet=fal
 const home=()=>fit(IRELAND,8,{duration:0});
 function setData(id,fc){if(!map)return;const s=map.getSource(id);if(s)s.setData(fc);else map.once("load",()=>map.getSource(id).setData(fc))}
 function setLines(pairs){setData("lines",{type:"FeatureCollection",features:pairs.map(([a,b])=>({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[a,b]}}))})}
-// Bold outline for the hint; a thin one on the result, where the map is zoomed in close.
+// The county outline, shown thin on the result, where the map is zoomed in close. (The hint no longer draws it.)
 function outline(f,thin){setData("county",f?{type:"FeatureCollection",features:[f]}:EMPTY);if(!map||!f)return;
 const set=()=>{map.setPaintProperty("county-fill","fill-opacity",thin?0:.12);map.setPaintProperty("county-line","line-width",thin?1.2:2);map.setPaintProperty("county-case","line-width",thin?2.5:4)};
 map.isStyleLoaded()?set():map.once("load",set)}
@@ -287,7 +288,7 @@ $("zout").addEventListener("click",()=>map&&map.zoomOut({duration:ms(250)}));
 
 // ---- Counties --------------------------------------------------------
 // counties.json holds the 32 counties (townlands.ie, from OpenStreetMap, ODbL;
-// rebuilt by tools/make_counties.js). Used to outline the county for the hint and
+// rebuilt by tools/make_counties.js). Used to outline the county on the result and
 // to give credit for a guess in the right county. If it fails to load, the game
 // still works: no outline, and scoring is by distance only.
 let COUNTIES=[];
@@ -304,7 +305,7 @@ COUNTIES=j.features}).catch(()=>{});
 // ---- Game ------------------------------------------------------------
 // Kinds of place, as the label over each round. A day runs easiest first: a city
 // of over 50,000 people at round 1, an ordinary townland at round 5.
-const KIND={city:"City",town:"Town",village:"Village",landmark:"Landmark",townland:"Townland"};
+const KIND={city:"City",town:"Town",village:"Village",landmark:"Landmark",mountain:"Mountain",cliff:"Cliffs",beach:"Beach",lake:"Lake",townland:"Townland"};
 const cur=()=>T[round];
 function dots(){$("dots").innerHTML=[0,1,2,3,4,5].map(i=>`<i class="${i<=round?'on':''}"></i>`).join('')}
 function show(){
@@ -316,15 +317,16 @@ $("county").textContent="";$("hintb").hidden=false;$("rpts").hidden=true;$("step
 $("clue").hidden=false;$("result").hidden=true;$("final").hidden=true;$("end").hidden=true;
 $("actbar").hidden=false;$("zoom").hidden=false;go.disabled=true;go.textContent="Tap the map to guess";dots();home();
 }
-$("hintb").addEventListener("click",async()=>{hint=true;$("hintb").hidden=true;const t=cur();$("county").textContent="Co. "+t.c;
-await countiesReady;const f=countyNamed(t.c);if(!f||locked||cur()!==t)return;
-outline(f);fit([[f.bb[0],f.bb[1]],[f.bb[2],f.bb[3]]],24)});
+// The hint names the county and nothing more: finding it on the map is still the player's job.
+$("hintb").addEventListener("click",()=>{hint=true;$("hintb").hidden=true;$("county").textContent="Co. "+cur().c});
 go.addEventListener("click",()=>{
 if(round===5){end();return}
 if(!locked){
 if(!guess)return;
 locked=true;const t=cur(),truth=[t.lo,t.la];
-const d=km(guess[1],guess[0],t.la,t.lo),e=Math.exp(-d/35);
+// Within FULL_KM of the centrepoint counts as exact (a city or a parish has no single point); the score falls away from there.
+// A big feature (a long lake, a line of cliffs) can set its own radius in km as "r".
+const d=km(guess[1],guess[0],t.la,t.lo),e=Math.exp(-Math.max(0,d-(t.r||FULL_KM))/35);
 // Right county: at least 50, plus half the distance score. Never less than distance alone.
 const tc=countyNamed(t.c),pick=COUNTIES.length?countyAt(guess):null,right=!!tc&&pick===tc;
 let s=Math.round(right?50+50*e:100*e);if(hint)s=Math.round(s/2);

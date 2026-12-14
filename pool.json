@@ -1,0 +1,75 @@
+{
+ "note": "Places drafted ahead of time, not yet in any day. Same fields as a place in days.json, plus \"status\": \"draft\" until the owner has read the meaning against the Logainm page (npm run review -- pool), then \"ready\". A ready place can be moved into a day in days.json. npm run check validates this file too.",
+ "places": [
+  {
+   "status": "draft",
+   "k": "lake",
+   "n": "Lough Hyne",
+   "ga": "Loch Oighinn",
+   "m": "lake of the cauldron",
+   "c": "Cork",
+   "la": 51.4976,
+   "lo": -9.2962,
+   "f": "It is a sea lough: the tide rushes in from the Atlantic through a channel known as the Rapids.",
+   "h": "Lough Hyne was probably a freshwater lake until about four thousand years ago, when the rising sea broke in. The ruins of Cloghan Castle, once an O'Driscoll fortress, stand on Castle Island. Scientists have studied the lake since 1886, and in 1981 it became Ireland's first Marine Nature Reserve.",
+   "src": "logainm.ie/en/1166401; en.wikipedia.org/wiki/Lough_Hyne (gives the meaning, citing Logainm)",
+   "hs": "en.wikipedia.org/wiki/Lough_Hyne; baltimore.ie/lough-hyne"
+  },
+  {
+   "status": "draft",
+   "k": "lake",
+   "n": "Lough Gill",
+   "ga": "Loch Gile",
+   "m": "bright or white lake",
+   "c": "Sligo",
+   "la": 54.2542,
+   "lo": -8.3836,
+   "f": "An old place-lore tale says instead that the lake was named after Gile, daughter of Romra.",
+   "h": "Lough Gill is about 8 km long and lies mostly in Sligo, with part in Leitrim. Parke's Castle, a manor house finished in the 1630s, stands on its Leitrim shore. W. B. Yeats wrote \"The Lake Isle of Innisfree\" in 1888 about one of the lake's uninhabited islands.",
+   "src": "logainm.ie/en/112066; en.wikipedia.org/wiki/Lough_Gill (gives the meaning, citing Logainm)",
+   "hs": "en.wikipedia.org/wiki/Lough_Gill; en.wikipedia.org/wiki/Lake_Isle_of_Innisfree; en.wikipedia.org/wiki/Parke%27s_Castle"
+  },
+  {
+   "status": "draft",
+   "k": "beach",
+   "n": "Inch Strand",
+   "ga": "Trá Inse",
+   "m": "strand of Inch (Inse, \"river meadow\")",
+   "c": "Kerry",
+   "la": 52.124,
+   "lo": -9.9571,
+   "f": "The strand is a spit of sand about 5 km long.",
+   "h": "Inch Strand is a spit of sand about 5 km long. In the graveyard at Inch East are the ruins of a small single-cell church that dates to at least the 13th century.",
+   "src": "logainm.ie/en/101233; en.wikipedia.org/wiki/Inch,_County_Kerry (gives the meaning of Inse, citing Logainm)",
+   "hs": "en.wikipedia.org/wiki/Inch,_County_Kerry"
+  },
+  {
+   "status": "draft",
+   "k": "beach",
+   "n": "Ventry Strand",
+   "ga": "Trá Fionntrá",
+   "m": "strand of Ventry (Fionntrá, \"white beach\")",
+   "c": "Kerry",
+   "la": 52.1203,
+   "lo": -10.3753,
+   "f": "An old tale, The Battle of Ventry, has Fionn mac Cumhaill face the world-king Dáire Donn.",
+   "h": "The tale of the Battle of Ventry (Cath Finntrágha), in which Fionn mac Cumhaill faces the world-king Dáire Donn, was probably written in its present form in the 15th century, though versions were known as early as the 12th. The Knight of Kerry lived at Rahinnane Castle, by Ventry, until the Cromwellian conquest.",
+   "src": "logainm.ie/en/1395040; en.wikipedia.org/wiki/Ventry (gives the meaning of Fionntrá, citing Logainm)",
+   "hs": "en.wikipedia.org/wiki/Cath_Finntr%C3%A1gha; en.wikipedia.org/wiki/Ventry"
+  },
+  {
+   "status": "draft",
+   "k": "cliff",
+   "n": "Slieve League",
+   "ga": "Sliabh Liag",
+   "m": "mountain of stone pillars",
+   "c": "Donegal",
+   "la": 54.6515,
+   "lo": -8.6969,
+   "f": "At 601 m, its sea cliffs are the second highest in Ireland, after Croaghaun.",
+   "h": "At 601 metres, Slieve League has the second-highest sea cliffs in Ireland, after Croaghaun. In his 1937 book The Way That I Went, Robert Lloyd Praeger called its One Man's Path one of the most remarkable walks to be found in Ireland.",
+   "src": "logainm.ie/en/111439; en.wikipedia.org/wiki/Slieve_League (gives the meaning, citing Logainm)",
+   "hs": "en.wikipedia.org/wiki/Slieve_League"
+  }
+ ]
+}
