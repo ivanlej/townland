@@ -8,7 +8,8 @@
     "counties": "node tools/make_counties.js",
     "check": "node tools/check_days.js",
     "review": "node tools/review_day.js",
-    "shape": "node tools/make_shape.js"
+    "shape": "node tools/make_shape.js",
+    "sync": "node tools/sync_days.js"
   },
   "devDependencies": {
     "maplibre-gl": "6.22.0",

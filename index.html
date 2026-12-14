@@ -194,6 +194,7 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <li>At the end, tap any place on the map, or zoom in on it, for a short history.</li>
 <li>Finish by naming a place-name word: rarer answers score more. Those scores are estimates until real players’ answers are counted.</li>
 <li>Names, meanings and locations are checked against logainm.ie and townlands.ie.</li>
+<li>Your finished game (where you tapped and what you answered) is saved without your name or email, to count how everyone did.</li>
 </ul>
 <form method="dialog"><button class="main">Got it</button></form>
 </dialog>
@@ -340,7 +341,7 @@ const d=km(guess[1],guess[0],t.la,t.lo),e=Math.exp(-Math.max(0,d-(t.r||FULL_KM))
 // Right county: at least 50, plus half the distance score. Never less than distance alone.
 const tc=countyNamed(t.c),pick=COUNTIES.length?countyAt(guess):null,right=!!tc&&pick===tc;
 let s=Math.round(right?50+50*e:100*e);if(hint)s=Math.round(s/2);
-scores.push(s);played.push({guess,truth,n:t.n,t,s});
+scores.push(s);played.push({guess,truth,n:t.n,t,s,hint});
 $("step").textContent=d<1?"Spot on":`${Math.round(d)} km away${hint?' · hint used':''}`;$("steprow").classList.add("done");
 $("county").textContent="";$("rpts").textContent=`+${s}`;$("rpts").hidden=false;$("hintb").hidden=true;
 $("rcounty").textContent="Co. "+t.c;const rp=$("rpick");rp.className=right?"ok":"";
@@ -356,13 +357,26 @@ $("zoom").hidden=true;$("final").hidden=false;$("fout").innerHTML="";$("fin").va
 $("fform").addEventListener("submit",e=>{
 e.preventDefault();if($("fin").disabled)return;
 const v=$("fin").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");if(!v)return;
-const hit=F.find(a=>a.w.includes(v));fscore=hit?hit.p:0;$("fin").disabled=true;$("fin").blur();
+const hit=F.find(a=>a.w.includes(v));fscore=hit?hit.p:0;fans=v;$("fin").disabled=true;$("fin").blur();
 const rows=F.map(a=>`<div><span>${a.g.split(" — ")[0]}</span><b style="width:${a.p}%;${a===hit?'':'opacity:.3'}"></b><span>${a.p}</span></div>`).join("");
 $("fout").innerHTML=`<div class="res"><div class="row"><span>${hit?hit.g:"Not one we know — 0 points"}</span><span class="pts">+${fscore}</span></div><div class="tiers">${rows}</div></div>`;
 $("fform").querySelector("button").hidden=true;
 $("actbar").hidden=false;go.disabled=false;go.textContent="See today’s journey";go.focus();
 });
+// ---- Recording the game ----------------------------------------------
+// A finished game is saved to Supabase so answers and scores can be counted (see BACKEND.md).
+// The browser signs in anonymously the first time: an id, no name or email. The database
+// works the scores out again from the guesses; what the player sees is scored here in the
+// page, so the game plays the same if this fails or is blocked. The library loads only now.
+const SB_URL="https://puhigbcjheeadobrwxia.supabase.co",SB_KEY="sb_publishable_-g9QGos-_7zbTnzeqk7RkQ_N54gEVJg";
+let sbClient=null,fans=null;
+const sb=()=>sbClient||(sbClient=new Promise((ok,no)=>{const s=document.createElement("script");s.src="vendor/supabase.js";
+s.onload=()=>{try{ok(window.supabase.createClient(SB_URL,SB_KEY))}catch(e){no(e)}};s.onerror=no;document.head.appendChild(s)}));
+async function record(day,guesses,final){try{const c=await sb();
+if(!(await c.auth.getSession()).data.session&&(await c.auth.signInAnonymously()).error)return;
+await c.rpc("submit_play",{p_day:day,p_guesses:guesses,p_final:final})}catch(e){}}
 function end(){
+record(keys[ki],played.map(p=>({lo:p.guess[0],la:p.guess[1],hint:p.hint})),fans);
 $("final").hidden=true;$("actbar").hidden=true;$("zoom").hidden=false;$("end").hidden=false;$("story").hidden=true;ended=true;si=-1;
 const tot=scores.reduce((a,b)=>a+b,0)+fscore;
 $("total").textContent=`${tot} / 600`;
@@ -404,7 +418,7 @@ $("fold").addEventListener("click",()=>fold(!$("end").classList.contains("folded
 $("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("share").textContent);$("copied").textContent="Copied."}catch(e){$("copied").textContent="Couldn’t copy — select the text above instead."}});
 $("again").addEventListener("click",()=>{if(ki<=0)return;set=1;load(ki-1)});
 $("helpb").addEventListener("click",()=>$("help").showModal());
-function load(i){ki=i;const k=keys[i],d=DAYS[k];T=d.townlands;FQ=d.final;F=FQ.a;dayN=dnum(k);round=0;scores=[];played=[];fscore=null;
+function load(i){ki=i;const k=keys[i],d=DAYS[k];T=d.townlands;FQ=d.final;F=FQ.a;dayN=dnum(k);round=0;scores=[];played=[];fscore=null;fans=null;
 $("fq").textContent=FQ.q;$("fnote").textContent=FQ.note||"";$("fform").querySelector("button").hidden=false;show()}
 fetch("days.json").then(r=>r.json()).then(j=>{DAYS=j.days;START=j.start||START;const t=ymd(new Date());keys=Object.keys(DAYS).filter(k=>k<=t).sort();if(!keys.length)keys=[Object.keys(DAYS).sort()[0]];load(keys.length-1)}).catch(()=>{$("tname").textContent="Couldn’t load today’s game";$("step").textContent="Try again in a moment"});
 </script>

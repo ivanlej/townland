@@ -1,0 +1,25 @@
+# Copies days.json and counties.json into Supabase whenever they change on main,
+# so the database can score the games the site is serving. See BACKEND.md.
+name: Sync content
+on:
+  push:
+    branches: [main]
+    paths: [days.json, counties.json, tools/sync_days.js]
+  workflow_dispatch:
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Copy days.json and counties.json into Supabase
+        run: |
+          if [ -z "$SUPABASE_SERVICE_KEY" ]; then
+            echo "::warning::The SUPABASE_SERVICE_KEY repository secret is not set, so nothing was copied."
+            exit 0
+          fi
+          node tools/sync_days.js
+        env:
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}

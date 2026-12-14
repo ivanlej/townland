@@ -1,6 +1,12 @@
 # Backend plan (Supabase)
 
-Nothing here is built yet. The game stores nothing today: no accounts, no scores, no streaks. This is the agreed direction, written down so work can start from it.
+The agreed direction, and where it stands.
+
+## Status
+- **Project:** `puhigbcjheeadobrwxia` (https://puhigbcjheeadobrwxia.supabase.co), Europe, organisation IreMap. Its publishable key is in `index.html`; the secret key is `SUPABASE_SERVICE_KEY` in `.env` and in the GitHub repo's secrets.
+- **Written (step 2, recording games):** `supabase/schema.sql` (tables, Row Level Security, `submit_play`, `day_answers`, `admin_sync`), `tools/sync_days.js` (`npm run sync`), the `Sync content` GitHub workflow, and `record()` in `index.html`, which saves a finished game when the end screen opens.
+- **Not built:** streak and one play per day, real rarity in the page, the Sunday game, leagues, logins.
+- A change to `supabase/schema.sql` is applied by running the file again in the dashboard's SQL Editor. Nothing deploys it automatically.
 
 ## Decisions made
 - **Supabase** (Postgres, Auth, Row Level Security), chosen so players can become logged-in users later.
@@ -16,20 +22,20 @@ Nothing here is built yet. The game stores nothing today: no accounts, no scores
 6. **Logins**, then streaks and history that follow the player across devices.
 
 ## Tables
-- `places` and `days`: a copy of `days.json` (place id, day, round, centrepoint, final answers). The database needs it to score a guess and to name the most-missed places. `days.json` stays the source of truth; a script copies it across whenever `main` changes.
+- `places`, `final_answers` and `counties`: a copy of `days.json` and `counties.json` (day, round, centrepoint, county outline, accepted final answers). The database needs it to score a guess and to name the most-missed places. `days.json` stays the source of truth; a script copies it across whenever `main` changes.
 - `plays`: one row per user per day (primary key `user_id, day`): each round's guess, hint flag and score, the final answer and its score, the total.
 - `profiles`: `user_id`, display name.
 - `leagues` and `league_members`.
 
 ## Rules
-- **Scores are computed in the database, not sent by the browser.** The page calls one function, `submit_play(day, guesses, hints, final_answer)`, which works out the scores from `places` and inserts the row. A player can then lie about where they tapped but not about what it scored.
+- **Scores are computed in the database, not sent by the browser.** The page calls one function, `submit_play(day, guesses, final)`, which works out the scores from `places` and inserts the row. A player can then lie about where they tapped, or about not using the hint, but not about what a tap scored. The scoring rules live twice, in `index.html` and in `submit_play`: change both together.
+- **The first game sent for a day is the one kept.** A game for a day more than one day past (Europe/Dublin) is stored as `late` and left out of counts.
 - **Row Level Security on every table.** A user reads and writes only their own `plays` row and cannot change it afterwards. Everything shared (answer counts, most-missed places, league tables) comes from functions that return totals, never other players' rows.
 - **Keys:** the anon key is public and goes in `index.html`. The service-role key is used only by the copy script and lives in `.env` and the deploy secrets, never in the page or the repo.
 - **If Supabase is down or blocked, the game still plays:** scoring also runs in the page as it does today, and the stored result is a bonus.
 - Host the project in an EU region and add a short privacy note to "How to play" when recording starts.
 
 ## Still to decide
-- Where the copy script runs (a GitHub Action on push to `main` is the likely answer).
 - How many plays a place needs before it can count as "most missed" (so one bad guess on a quiet day doesn't pick Sunday's game).
 - Whether league names need moderating.
 
