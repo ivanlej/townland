@@ -205,7 +205,7 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <li>The county hint names the county but halves your points.</li>
 <li>The last two places are the hard ones. If your first guess there scores under 75, you’re told how far off it was and in which direction, and you guess again. A second guess scores three-quarters, and you keep the better of the two.</li>
 <li>At the end, tap any place on the map, or zoom in on it, for a short history.</li>
-<li>Finish by naming a place-name word: rarer answers score more. Those scores are estimates until real players’ answers are counted.</li>
+<li>Finish by naming a place-name word: rarer answers score more. A spelling that is one letter out still counts, and an answer we don’t know gets one more try. The scores are estimates until real players’ answers are counted.</li>
 <li>Names, meanings and locations are checked against logainm.ie and townlands.ie.</li>
 <li>One game a day. This device remembers your result and how many days in a row you’ve played; a refresh carries on where you were.</li>
 <li>Your finished game (where you tapped and what you answered) is saved without your name or email, to count how everyone did.</li>
@@ -224,6 +224,7 @@ const dnum=k=>Math.round((new Date(k+"T12:00")-new Date(START+"T12:00"))/864e5)+
 let keys=[],ki=0,dayN=1;
 const FULL_KM=5;
 let set=0,round=0,guess=null,hint=false,locked=false,scores=[],played=[],fscore=null;
+let fans=null,ftry=0; // the final answer as saved, and whether the one retry has been used
 let ended=false,si=-1,jz=0,quiet=false; // end screen: which place's story shows, and the journey view's zoom
 // ---- Remembering the game ---------------------------------------------
 // The browser keeps each day's game (localStorage, "townland.v1"): a refresh carries on where the
@@ -235,7 +236,7 @@ const MEM="townland.v1",NOMEM=/[?&]fresh\b/.test(location.search);
 let mem={plays:{},streak:{n:0,last:""}},kept=false;
 try{const m=NOMEM?null:JSON.parse(localStorage.getItem(MEM));if(m&&m.plays&&m.streak)mem=m}catch(e){}
 function remember(){if(!kept)return;
-mem.plays[keys[ki]]={r:played.map(p=>({g:p.guess,g1:p.g1,g2:p.g2,s:p.s,hint:p.hint})),cur:played.length===round?{i:round,hint,first}:null,fin:fscore===null?null:{a:fans,s:fscore},done:ended};
+mem.plays[keys[ki]]={r:played.map(p=>({g:p.guess,g1:p.g1,g2:p.g2,s:p.s,hint:p.hint})),cur:played.length===round?{i:round,hint,first}:null,fin:fscore===null?null:{a:fans,s:fscore},ft:ftry,done:ended};
 Object.keys(mem.plays).sort().slice(0,-14).forEach(k=>delete mem.plays[k]);
 try{localStorage.setItem(MEM,JSON.stringify(mem))}catch(e){}}
 let lockedAt=0; // when the button last locked a guess, so a double tap can't run on to the next step
@@ -416,11 +417,25 @@ else if(round<4){round++;show()}
 else finalQ();
 });
 function finalQ(){round=5;dots();$("clue").hidden=true;$("result").hidden=true;$("end").hidden=true;$("story").hidden=true;$("actbar").hidden=true;clearMarks();outline(null);shape(null);
-$("zoom").hidden=true;$("final").hidden=false;$("fout").innerHTML="";$("fin").value="";$("fin").disabled=false;$("fform").hidden=false;home();$("fin").focus()}
+$("zoom").hidden=true;$("final").hidden=false;$("fout").innerHTML=ftry?'<p class="fb">One try left.</p>':"";$("fin").value="";$("fin").disabled=false;$("fform").hidden=false;home();$("fin").focus();if(ftry)$("fout").scrollIntoView({block:"nearest"})}
+// ---- Final question ----------------------------------------------------
+// A typed answer is tidied (lower case, accents and anything that isn't a letter dropped) and looked up
+// in the day's words. A near miss counts too: one letter wrong, missing, extra, or swapped with its
+// neighbour, in words of four letters or more that start the same, and only when it is close to one
+// answer alone. An answer that still matches nothing gets one more try before it scores 0.
+const tidy=s=>s.trim().toLowerCase().normalize("NFD").replace(/[^a-z]/g,"");
+function near(a,b){if(a[0]!==b[0]||a.length<4||b.length<4||Math.abs(a.length-b.length)>1)return false;
+let i=0;while(i<a.length&&a[i]===b[i])i++;const A=a.slice(i),B=b.slice(i);
+return A.slice(1)===B.slice(1)||A.slice(1)===B||A===B.slice(1)||(A[0]===B[1]&&A[1]===B[0]&&A.slice(2)===B.slice(2))}
+function answer(v){let hit=F.find(a=>a.w.includes(v)),w=v;
+if(!hit){const c=F.filter(a=>a.w.some(x=>near(v,x)));if(c.length===1){hit=c[0];w=hit.w.find(x=>near(v,x))}}return{hit,w}}
 $("fform").addEventListener("submit",e=>{
 e.preventDefault();if($("fin").disabled)return;
-const v=$("fin").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");if(!v)return;
-const hit=F.find(a=>a.w.includes(v));fscore=hit?hit.p:0;fans=v;$("fin").disabled=true;$("fin").blur();
+const v=tidy($("fin").value);if(!v)return;
+const{hit,w}=answer(v);
+if(!hit&&!ftry){ftry=1;remember();$("fout").innerHTML=`<p class="fb">“${v}” isn’t one we know. One more try.</p>`;$("fout").scrollIntoView({block:"nearest"});$("fin").select();return}
+// What is saved is the listed word the answer was taken as, so the database scores it the same.
+fscore=hit?hit.p:0;fans=w;$("fin").disabled=true;$("fin").blur();
 const rows=F.map(a=>`<div><span>${a.g.split(" — ")[0]}</span><b style="width:${a.p}%;${a===hit?'':'opacity:.3'}"></b><span>${a.p}</span></div>`).join("");
 $("fout").innerHTML=`<div class="res"><div class="row"><span>${hit?hit.g:"Not one we know — 0 points"}</span><span class="pts">+${fscore}</span></div><div class="tiers">${rows}</div></div>`;
 $("fform").querySelector("button").hidden=true;remember();
@@ -433,7 +448,7 @@ $("actbar").hidden=false;go.disabled=false;go.textContent="See today’s journey
 // works the scores out again from the guesses; what the player sees is scored here in the
 // page, so the game plays the same if this fails or is blocked. The library loads only now.
 const SB_URL="https://puhigbcjheeadobrwxia.supabase.co",SB_KEY="sb_publishable_-g9QGos-_7zbTnzeqk7RkQ_N54gEVJg";
-let sbClient=null,fans=null;
+let sbClient=null;
 const sb=()=>sbClient||(sbClient=new Promise((ok,no)=>{const s=document.createElement("script");s.src="vendor/supabase.js";
 s.onload=()=>{try{ok(window.supabase.createClient(SB_URL,SB_KEY))}catch(e){no(e)}};s.onerror=no;document.head.appendChild(s)}));
 async function record(day,guesses,final){try{const c=await sb();
@@ -492,17 +507,17 @@ $("copy").addEventListener("click",async()=>{try{await navigator.clipboard.write
 $("again").addEventListener("click",()=>{if(ki<=0)return;set=1;load(ki-1)});
 // The dialog puts the cursor on "Got it", at its foot; on a short screen that scrolls the rules away.
 $("helpb").addEventListener("click",()=>{$("help").showModal();$("help").scrollTop=0});
-function load(i){ki=i;const k=keys[i],d=DAYS[k];T=d.townlands;FQ=d.final;F=FQ.a;dayN=dnum(k);round=0;scores=[];played=[];fscore=null;fans=null;ended=false;
+function load(i){ki=i;const k=keys[i],d=DAYS[k];T=d.townlands;FQ=d.final;F=FQ.a;dayN=dnum(k);round=0;scores=[];played=[];fscore=null;fans=null;ftry=0;ended=false;
 $("meta").textContent=`#${dayN}${set?" · earlier game":""}`;
 $("fq").textContent=FQ.q;$("fnote").textContent=FQ.note||"";$("fform").querySelector("button").hidden=false;
 kept=!NOMEM&&k<=ymd(new Date());const m=kept&&mem.plays[k];
 // Carry on a game this browser remembers: its finished rounds, then wherever the player had got to.
 if(m)try{const R=m.r.slice(0,5).map((x,j)=>({guess:x.g,g1:x.g1,g2:x.g2,truth:[T[j].lo,T[j].la],n:T[j].n,t:T[j],s:+x.s||0,hint:!!x.hint}));
 if(R.some(p=>!Array.isArray(p.guess)||!Array.isArray(p.g1)))throw 0;
-played=R;scores=R.map(p=>p.s);round=R.length;
+played=R;scores=R.map(p=>p.s);round=R.length;ftry=m.ft?1:0;
 if(m.fin&&round===5){fscore=+m.fin.s||0;fans=m.fin.a;end(!!m.done);return}
 if(round===5){finalQ();return}
-show();if(m.cur&&m.cur.i===round){if(m.cur.hint)useHint();if(m.cur.first)second(m.cur.first)}return}catch(e){round=0;scores=[];played=[];fscore=null;fans=null}
+show();if(m.cur&&m.cur.i===round){if(m.cur.hint)useHint();if(m.cur.first)second(m.cur.first)}return}catch(e){round=0;scores=[];played=[];fscore=null;fans=null;ftry=0}
 show()}
 fetch("days.json").then(r=>r.json()).then(j=>{DAYS=j.days;START=j.start||START;const t=ymd(new Date());keys=Object.keys(DAYS).filter(k=>k<=t).sort();if(!keys.length)keys=[Object.keys(DAYS).sort()[0]];load(keys.length-1)}).catch(()=>{$("tname").textContent="Couldn’t load today’s game";$("step").textContent="Try again in a moment"});
 </script>
