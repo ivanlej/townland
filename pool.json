@@ -2,7 +2,7 @@
  "note": "Places drafted ahead of time, not yet in any day. Same fields as a place in days.json, plus \"status\": \"draft\" until the owner has read the meaning against the Logainm page (npm run review -- pool), then \"ready\". A ready place can be moved into a day in days.json. npm run check validates this file too.",
  "places": [
   {
-   "status": "draft",
+   "status": "ready",
    "k": "lake",
    "n": "Lough Hyne",
    "ga": "Loch Oighinn",
@@ -17,7 +17,7 @@
    "g": "r5868026"
   },
   {
-   "status": "draft",
+   "status": "ready",
    "k": "beach",
    "n": "Ventry Strand",
    "ga": "Trá Fionntrá",
@@ -31,7 +31,7 @@
    "hs": "en.wikipedia.org/wiki/Cath_Finntr%C3%A1gha; en.wikipedia.org/wiki/Ventry"
   },
   {
-   "status": "draft",
+   "status": "ready",
    "k": "cliff",
    "n": "Slieve League",
    "ga": "Sliabh Liag",
