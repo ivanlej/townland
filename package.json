@@ -7,7 +7,8 @@
     "vendor": "cp node_modules/maplibre-gl/dist/maplibre-gl.mjs node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs node_modules/maplibre-gl/dist/maplibre-gl.css node_modules/maplibre-gl/LICENSE.txt vendor/",
     "counties": "node tools/make_counties.js",
     "check": "node tools/check_days.js",
-    "review": "node tools/review_day.js"
+    "review": "node tools/review_day.js",
+    "shape": "node tools/make_shape.js"
   },
   "devDependencies": {
     "maplibre-gl": "6.22.0",

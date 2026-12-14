@@ -101,6 +101,13 @@ async function checkLogainm({ at, t, id }) {
   return 'ok';
 }
 
+// Distance in km from a point to a place's shape: 0 inside a polygon, otherwise to the nearest edge or line.
+function shapeKm(x, y, g) {
+  const asPolys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : g.type === 'LineString' ? [[g.coordinates]] : g.coordinates.map(l => [l]);
+  if (/Polygon/.test(g.type) && asPolys.some(p => inPoly(x, y, p))) return 0;
+  return kmToEdge(x, y, { geometry: { type: 'MultiPolygon', coordinates: asPolys } });
+}
+
 let errors = 0, warnings = 0;
 const err = (d, m) => { errors++; console.log(`ERROR ${d}: ${m}`); };
 const warn = (d, m) => { warnings++; console.log(`warn  ${d}: ${m}`); };
@@ -129,6 +136,23 @@ for (const [day, d] of [...Object.entries(days.days).sort(), ...(pool.length ? [
     if (t.r !== undefined && !NATURAL.includes(t.k)) warn(at, `"r" is meant for natural features (${NATURAL.join(', ')}), not a ${t.k || 'place'}`);
     const id = logainmId(t.src);
     if (id) queue.push({ at, t, id });
+    // "g": the place's outline, shapes/<g>.json (made by npm run shape).
+    if (t.g !== undefined) {
+      const file = path.join(root, 'shapes', `${t.g}.json`);
+      if (!/^[a-z0-9-]+$/.test(t.g)) err(at, `shape name "${t.g}" should be lower-case letters, digits and hyphens`);
+      else if (!fs.existsSync(file)) err(at, `shapes/${t.g}.json does not exist (run npm run shape)`);
+      else {
+        let f = null;
+        try { f = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { err(at, `shapes/${t.g}.json is not valid JSON`); }
+        if (f && !(f.type === 'Feature' && f.geometry && /^(Multi)?(Polygon|LineString)$/.test(f.geometry.type))) err(at, `shapes/${t.g}.json is not a GeoJSON Feature holding a polygon or a line`);
+        else if (f) {
+          if (fs.statSync(file).size > 40000) err(at, `shapes/${t.g}.json is ${Math.round(fs.statSync(file).size / 1024)} KB; keep a shape under 40 KB`);
+          const far = shapeKm(t.lo, t.la, f.geometry);
+          if (far > 3) err(at, `centrepoint is ${far.toFixed(1)} km from its shape (shapes/${t.g}.json); wrong shape?`);
+          else if (far > 1) warn(at, `centrepoint is ${far.toFixed(1)} km from its shape (shapes/${t.g}.json)`);
+        }
+      }
+    }
     if (!(t.la > 51.3 && t.la < 55.5 && t.lo > -10.7 && t.lo < -5.3)) err(at, `centrepoint ${t.la}, ${t.lo} is outside Ireland`);
     const c = findCounty(t.c);
     if (!c) { err(at, `county "${t.c}" is not one of the 32 in counties.json`); return; }

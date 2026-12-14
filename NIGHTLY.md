@@ -23,10 +23,11 @@ If `LOGAINM_API_KEY` is not set, or the Logainm API can't be reached, stop and s
 3. For every place, look up its Logainm record through the API (`LOGAINM_API_KEY` is in the environment) and take the English name, Irish name, county and centrepoint from it. Put `logainm.ie/en/<id>` in `src`.
 4. The meaning (`m`) follows the content rules in `CLAUDE.md`: a stated meaning from a cited source, never one built from the name's words. If no source states a meaning, or sources disagree, choose a different place.
 5. Write the fun fact (`f`), the short history (`h`, at most 360 characters) and its sources (`hs`), then the day's final question.
-6. Run `npm run check`. Fix every error. Do not go on while it reports errors.
-7. Commit on a branch named `content/<first new date>` and open a pull request titled `Days <first date> to <last date>`. Put the output of `npm run review -- <date>` for each new day in the description, so the owner can read each meaning against its Logainm page.
+6. Run `npm run shape -- <date>` for each new day to fetch the places' outlines. Where it lists candidates without saving, choose one with `--pick` only if it plainly is the place (the right kind of thing, at the centrepoint); otherwise leave the place without an outline and say so in the pull request.
+7. Run `npm run check`. Fix every error. Do not go on while it reports errors.
+8. Commit on a branch named `content/<first new date>` and open a pull request titled `Days <first date> to <last date>`. Put the output of `npm run review -- <date>` for each new day in the description, so the owner can read each meaning against its Logainm page.
 
 ## Limits
 - Never push to `main`: a push there goes live. The owner merges the pull request.
 - Never print, commit or log the API key.
-- Change only `days.json` and `pool.json`.
+- Change only `days.json`, `pool.json` and files in `shapes/`.
