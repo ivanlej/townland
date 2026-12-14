@@ -17,34 +17,6 @@
   },
   {
    "status": "draft",
-   "k": "lake",
-   "n": "Lough Gill",
-   "ga": "Loch Gile",
-   "m": "bright or white lake",
-   "c": "Sligo",
-   "la": 54.2542,
-   "lo": -8.3836,
-   "f": "An old place-lore tale says instead that the lake was named after Gile, daughter of Romra.",
-   "h": "Lough Gill is about 8 km long and lies mostly in Sligo, with part in Leitrim. Parke's Castle, a manor house finished in the 1630s, stands on its Leitrim shore. W. B. Yeats wrote \"The Lake Isle of Innisfree\" in 1888 about one of the lake's uninhabited islands.",
-   "src": "logainm.ie/en/112066; en.wikipedia.org/wiki/Lough_Gill (gives the meaning, citing Logainm)",
-   "hs": "en.wikipedia.org/wiki/Lough_Gill; en.wikipedia.org/wiki/Lake_Isle_of_Innisfree; en.wikipedia.org/wiki/Parke%27s_Castle"
-  },
-  {
-   "status": "draft",
-   "k": "beach",
-   "n": "Inch Strand",
-   "ga": "Trá Inse",
-   "m": "strand of Inch (Inse, \"river meadow\")",
-   "c": "Kerry",
-   "la": 52.124,
-   "lo": -9.9571,
-   "f": "The strand is a spit of sand about 5 km long.",
-   "h": "Inch Strand is a spit of sand about 5 km long. In the graveyard at Inch East are the ruins of a small single-cell church that dates to at least the 13th century.",
-   "src": "logainm.ie/en/101233; en.wikipedia.org/wiki/Inch,_County_Kerry (gives the meaning of Inse, citing Logainm)",
-   "hs": "en.wikipedia.org/wiki/Inch,_County_Kerry"
-  },
-  {
-   "status": "draft",
    "k": "beach",
    "n": "Ventry Strand",
    "ga": "Trá Fionntrá",
@@ -70,6 +42,34 @@
    "h": "At 601 metres, Slieve League has the second-highest sea cliffs in Ireland, after Croaghaun. In his 1937 book The Way That I Went, Robert Lloyd Praeger called its One Man's Path one of the most remarkable walks to be found in Ireland.",
    "src": "logainm.ie/en/111439; en.wikipedia.org/wiki/Slieve_League (gives the meaning, citing Logainm)",
    "hs": "en.wikipedia.org/wiki/Slieve_League"
+  },
+  {
+   "status": "ready",
+   "k": "landmark",
+   "n": "Newgrange",
+   "ga": "An Ghráinseach Nua",
+   "m": "the new grange (monastic farm)",
+   "c": "Meath",
+   "la": 53.694,
+   "lo": -6.4789,
+   "f": "The townland is named after a monastic farm, not the passage tomb it's famous for.",
+   "h": "The passage tomb here was built around 3200 BC. At sunrise on the winter solstice, light enters through a roof-box over the door and fills the chamber; the archaeologist Michael O'Kelly was the first person in modern times to see it, in 1967. It has been a World Heritage Site since 1993.",
+   "src": "logainm.ie/en/38473",
+   "hs": "en.wikipedia.org/wiki/Newgrange; museum.ie (The Winter solstice at Newgrange)"
+  },
+  {
+   "status": "ready",
+   "k": "village",
+   "n": "Ballinamuck",
+   "ga": "Béal Átha na Muc",
+   "m": "ford-mouth of the pigs",
+   "c": "Longford",
+   "la": 53.8656,
+   "lo": -7.7211,
+   "f": "Scene of a bloody battle between Crown forces and rebels in September 1798.",
+   "h": "On 8 September 1798 a French army under General Humbert, with its Irish allies, was beaten here by General Lake. The fight lasted little more than an hour before Humbert surrendered; the French soldiers were later sent home in a prisoner exchange.",
+   "src": "longfordlibrary.ie placenames; Irish Grid N184907",
+   "hs": "en.wikipedia.org/wiki/Battle_of_Ballinamuck; collections.museum.ie/Object/Details/765289"
   }
  ]
 }

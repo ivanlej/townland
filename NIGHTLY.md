@@ -18,7 +18,7 @@ If `LOGAINM_API_KEY` is not set, or the Logainm API can't be reached, stop and s
 2. For each of the three days, in date order, write five places:
    - Easiest first: round 1 a city of over 50,000 people, round 5 an ordinary townland.
    - Natural features (`mountain`, `cliff`, `beach`, `lake`) only in rounds 2 to 4, at most two a day.
-   - Take natural features from `pool.json` where `status` is `"ready"`, and delete each one from the pool when it goes into a day. Never use a `"draft"` place.
+   - Prefer places from `pool.json` where `status` is `"ready"` (natural features and others), and delete each one from the pool when it goes into a day. Never use a `"draft"` place.
    - No place already used in `days.json` or earlier in the batch. No two places in the same county on one day.
 3. For every place, look up its Logainm record through the API (`LOGAINM_API_KEY` is in the environment) and take the English name, Irish name, county and centrepoint from it. Put `logainm.ie/en/<id>` in `src`.
 4. The meaning (`m`) follows the content rules in `CLAUDE.md`: a stated meaning from a cited source, never one built from the name's words. If no source states a meaning, or sources disagree, choose a different place.
