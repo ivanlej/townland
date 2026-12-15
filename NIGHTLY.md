@@ -23,11 +23,13 @@ If `LOGAINM_API_KEY` is not set, or the Logainm API can't be reached, stop and s
 3. For every place, look up its Logainm record through the API (`LOGAINM_API_KEY` is in the environment) and take the English name, Irish name, county and centrepoint from it. Put `logainm.ie/en/<id>` in `src`.
 4. The meaning (`m`) follows the content rules in `CLAUDE.md`: a stated meaning from a cited source, never one built from the name's words. If no source states a meaning, or sources disagree, choose a different place.
 5. Write the fun fact (`f`), the short history (`h`, at most 360 characters) and its sources (`hs`), then the day's final question.
-6. Run `npm run shape -- <date>` for each new day to fetch the places' outlines. Where it lists candidates without saving, choose one with `--pick` only if it plainly is the place (the right kind of thing, at the centrepoint); otherwise leave the place without an outline and say so in the pull request.
-7. Run `npm run check`. Fix every error. Do not go on while it reports errors.
-8. Commit on a branch named `content/<first new date>` and open a pull request titled `Days <first date> to <last date>`. Put the output of `npm run review -- <date>` for each new day in the description, so the owner can read each meaning against its Logainm page.
+6. Write the story card extras for every place, as "Story card extras" in `CLAUDE.md` describes: the figures its kind takes (`fig`), a timeline for a city or town (`tl`, `ts`), and the name word (`w`). Every item needs a source that states it; leave an item out sooner than guess. Do not set `ok`: only the owner approves.
+7. Run `npm install`, then `npm run photo -- <date> <place number> <page url>` for each place with a good photo on Wikimedia Commons or Geograph Ireland: one that plainly shows the place, wider than it is tall, no close-ups of people. The tool refuses a licence that can't be used. A place with no suitable photo goes without.
+8. Run `npm run shape -- <date>` for each new day to fetch the places' outlines. Where it lists candidates without saving, choose one with `--pick` only if it plainly is the place (the right kind of thing, at the centrepoint); otherwise leave the place without an outline and say so in the pull request.
+9. Run `npm run check`. Fix every error. Do not go on while it reports errors.
+10. Commit on a branch named `content/<first new date>` and open a pull request titled `Days <first date> to <last date>`. Put the output of `npm run review -- <date>` for each new day in the description, so the owner can read each meaning against its Logainm page. List anything you were unsure of, place by place: the owner sees it when Claude refreshes the review page.
 
 ## Limits
 - Never push to `main`: a push there goes live. The owner merges the pull request.
 - Never print, commit or log the API key.
-- Change only `days.json`, `pool.json` and files in `shapes/`.
+- Change only `days.json`, `pool.json` and files in `shapes/` and `photos/`.

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Townland review</title>
+<meta name="claude:search" content="A checking page for a daily place-name game. It lists drafted places with their meaning, history, figures, timeline, name word and photo, each beside a link to its source. The reviewer corrects any value in place, leaves a note, and approves each place with one button. A review queue or content sign-off sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* The game's own palette and faces. Layout: one column of place cards, grouped by day,
+   each a checklist of values with its source beside it and one approve button below. */
+:root{color-scheme:light;--bg:#b9d7de;--card:#ffffff;--ink:#0d2b33;--soft:#3f5d63;--line:#c9dadd;--acc:#b0255f;--ok:#1f7a4d;--warn:#8a5a00;--warnbg:#fff3d6;--field:#f1f6f7;
+--display:"Familjen Grotesk",Inter,system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0a252d;--card:#103540;--ink:#e8f1ee;--soft:#a9c1bd;--line:#24505c;--acc:#ff6fa5;--ok:#5fd39a;--warn:#ffd27a;--warnbg:#3a2f12;--field:#0c2a33}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0a252d;--card:#103540;--ink:#e8f1ee;--soft:#a9c1bd;--line:#24505c;--acc:#ff6fa5;--ok:#5fd39a;--warn:#ffd27a;--warnbg:#3a2f12;--field:#0c2a33}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body)}
+main{max-width:680px;margin:0 auto;padding:16px 16px 80px;display:grid;gap:14px}
+h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:28px}h2{font-size:15px;font-family:var(--body);font-weight:600;color:var(--soft);margin-top:10px}h3{font-size:22px}
+a{color:inherit}
+button{font:600 15px var(--body);border:0;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;background:var(--card);color:var(--ink)}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{display:grid;gap:8px}
+.sum{color:var(--soft)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{min-height:36px;font-size:14px;padding:0 12px;box-shadow:inset 0 0 0 2px var(--line)}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--card);box-shadow:none}
+.msg{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px}
+.place{background:var(--card);border-radius:16px;overflow:hidden}
+.place>summary{list-style:none;cursor:pointer;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.place>summary::-webkit-details-marker{display:none}
+.where{font-size:12px;color:var(--soft);grid-column:1/-1;letter-spacing:.02em}
+.ga{font-style:italic;color:var(--acc);font-weight:600}
+.pill{font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--soft)}
+.pill.ok{background:var(--ok);color:var(--card);box-shadow:none}.pill.stale{background:var(--warnbg);color:var(--warn);box-shadow:none}
+.body{padding:0 14px 14px;display:grid;gap:12px}
+.flag{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:14px}
+.item{display:grid;gap:3px}
+.lab{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.lab b{color:var(--acc);font-weight:600;text-transform:none;letter-spacing:0}
+.srcs{font-size:12px;color:var(--soft);overflow-wrap:anywhere}
+textarea,input[type=text]{font:inherit;color:inherit;width:100%;border:0;border-radius:8px;background:var(--field);padding:7px 9px;resize:none;field-sizing:content;min-height:34px}
+.changed>textarea,.changed>input,textarea.changed,input.changed{box-shadow:inset 3px 0 0 var(--acc)}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px;align-items:start}
+.row.fig{grid-template-columns:8.5em minmax(0,1fr)}
+.row>span{padding-top:7px;font-weight:600;font-size:14px}
+.fixed{background:none;padding:7px 0;color:var(--soft)}
+.photo img{display:block;width:100%;max-width:420px;aspect-ratio:3/2;object-fit:cover;border-radius:10px;background:var(--field)}
+.photo.off img{opacity:.3}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;min-height:32px}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.go{background:var(--acc);color:var(--card);flex:1 1 200px;min-height:50px;font-size:16px}
+.go.done{background:transparent;color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.state{font-size:12px;color:var(--soft)}
+.hint{font-size:12px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+<h1>Townland review</h1>
+<div class="sum" id="sum">Loading the places…</div>
+<div class="chips" role="group" aria-label="Which places to show">
+<button id="f-todo" aria-pressed="true">To review</button><button id="f-done" aria-pressed="false">Approved</button><button id="f-all" aria-pressed="false">All</button>
+</div>
+<div class="hint">Tap any value to correct it; your changes and approvals save as you go. Clear a figure or a timeline line to remove it. When you are done, tell Claude: “apply the review”.</div>
+<div class="msg" id="msg" hidden></div>
+</div>
+<div id="list"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+const KIND={city:"City",town:"Town",village:"Village",landmark:"Landmark",mountain:"Mountain",cliff:"Cliffs",beach:"Beach",lake:"Lake",townland:"Townland"};
+const nth=n=>n+(n%100>10&&n%100<14?"th":["th","st","nd","rd"][n%10]||"th");
+const dayName=d=>d==="pool"?"Pool (not in a day yet)":new Date(d+"T12:00").toLocaleDateString("en-IE",{weekday:"long",day:"numeric",month:"long"});
+let DATA=[],db=null,filter="todo";
+const SAVED={};   // id -> the decision as last read from, or written to, the database
+const CARDS={};   // id -> {refresh()}
+
+// A source string ("a.ie/x; b.ie/y (a note)") as links where a part looks like an address.
+function sources(s){const box=el("div","srcs");String(s||"").split(/;\s*/).filter(Boolean).forEach((part,i)=>{if(i)box.append(" · ");
+const m=part.match(/^(https?:\/\/)?([a-z0-9.-]+\.[a-z]{2,}(\/\S*)?)(\s.*)?$/i);
+if(m){const a=el("a","",m[2].replace(/^www\./,""));a.href="https://"+m[2];a.target="_blank";a.rel="noopener";box.append(a);if(m[4])box.append(m[4])}else box.append(part)});return box}
+
+// The decision for a place that counts: the saved one, if it was made against this content.
+const live=d=>{const s=SAVED[d.id];return s&&s.rev===d.rev?s:null};
+const approved=d=>d.ok||!!(live(d)&&live(d).ok);
+
+function summary(){const n=DATA.length,a=DATA.filter(approved).length,e=DATA.filter(d=>live(d)&&live(d).edits&&Object.keys(live(d).edits).length).length;
+$("sum").textContent=n?`${n-a} to review · ${a} approved${e?` · ${e} with your changes`:""}`:"No places to review."}
+
+function card(d){
+const det=el("details","place"),sum=el("summary"),pill=el("span","pill");
+const where=el("div","where",`${d.day==="pool"?"Pool":"Round "+d.round} · ${KIND[d.k]||d.k||"Place"} · Co. ${d.c}`);
+const name=el("div");name.append(el("h3","",d.n),el("span","ga",d.ga));
+sum.append(where,name,pill);det.append(sum);
+const body=el("div","body");det.append(body);
+// The working copy: what the page shows, starting from the saved edits over the draft.
+const base={m:d.m,f:d.f,h:d.h,fig:d.fig.map(f=>({...f})),tl:d.tl.map(e=>({...e})),w:d.w?{...d.w,x:[...d.w.x]}:null,palt:d.p?d.p.alt||"":"",nophoto:false};
+let work=JSON.parse(JSON.stringify(base)),note="",ok=false,timer=null,busy=false,again=false;
+const state=el("span","state");
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function edits(){const e={};for(const k of Object.keys(base))if(!same(work[k],base[k]))e[k]=work[k];return e}
+async function save(){if(!db){state.textContent="Not saved: saving is unavailable here.";return}
+if(busy){again=true;return}busy=true;pending=false;state.textContent="Saving…";
+const doc={id:d.id,rev:d.rev,ok,edits:edits(),note,at:new Date().toISOString()};
+try{await db.doc("reviews/"+d.id).set(doc);SAVED[d.id]=doc;state.textContent="Saved"}catch(err){state.textContent="Couldn’t save. Check your connection and change something to try again."}
+busy=false;if(again){again=false;save()}paint();summary()}
+let pending=false;const later=()=>{clearTimeout(timer);pending=true;state.textContent="…";timer=setTimeout(save,700)};
+// One editable value. get/set read and write the working copy; "was" is the draft's value.
+function input(get,set,was,one){const t=el(one?"input":"textarea");if(one)t.type="text";else t.rows=1;t.value=get()??"";
+t.addEventListener("input",()=>{set(t.value);t.classList.toggle("changed",t.value!==(was??""));later()});
+t.classList.toggle("changed",t.value!==(was??""));return t}
+function item(label,src,...kids){const it=el("div","item"),lab=el("div","lab",label);it.append(lab,...kids);if(src)it.append(sources(src));return it}
+
+if(d.flag)body.append(el("div","flag","Check: "+d.flag));
+const build=()=>{
+const parts=[];
+parts.push(item("Meaning",d.src,input(()=>work.m,v=>work.m=v,base.m)));
+parts.push(item("Fun fact","",input(()=>work.f,v=>work.f=v,base.f)));
+parts.push(item("Short history"+(d.tl.length?" (shown until the timeline is approved)":""),d.hs,input(()=>work.h,v=>work.h=v,base.h)));
+if(d.census||work.fig.length){const it=item("Figures","");
+if(d.census){for(const[l,v]of[["Population",`${d.census.pop.toLocaleString("en-IE")} (${d.census.yr} census)`],["Rank",`${nth(d.census.rank)} on the island`]]){const r=el("div","row fig");r.append(el("span","",l),el("div","fixed",v+" · from the census table"));it.append(r)}}
+work.fig.forEach((f,i)=>{const r=el("div","row fig"),c=el("div","item");c.append(input(()=>work.fig[i].v,v=>work.fig[i].v=v,base.fig[i].v,true),sources(f.s));r.append(el("span","",f.l),c);it.append(r)});parts.push(it)}
+if(work.tl.length){const it=item("Timeline",d.ts);work.tl.forEach((e,i)=>{const r=el("div","row");r.append(input(()=>work.tl[i].y,v=>work.tl[i].y=v,base.tl[i].y,true),input(()=>work.tl[i].e,v=>work.tl[i].e=v,base.tl[i].e));it.append(r)});parts.push(it)}
+if(base.w){const it=item("Name word",d.w.s),r1=el("div","row"),r2=el("div","row");
+r1.append(input(()=>work.w?work.w.w:"",v=>{if(work.w)work.w.w=v},base.w.w,true),input(()=>work.w?work.w.m:"",v=>{if(work.w)work.w.m=v},base.w.m,true));
+r2.append(el("span","","Also in"),input(()=>work.w?work.w.x.join(", "):"",v=>{if(work.w)work.w.x=v.split(/\s*,\s*/).filter(Boolean)},base.w.x.join(", "),true));
+const off=el("label","check"),cb=el("input");cb.type="checkbox";cb.checked=work.w===null;cb.addEventListener("change",()=>{work.w=cb.checked?null:{...base.w,x:[...base.w.x]};later()});off.append(cb,"Don’t show a name word");
+it.append(r1,r2,off);parts.push(it)}
+if(d.p){const it=item("Photo",d.p.u),ph=el("div","photo"),img=el("img");img.src="photos/"+encodeURIComponent(d.p.f);img.alt=d.p.alt||d.n;img.loading="lazy";ph.append(img);
+const off=el("label","check"),cb=el("input");cb.type="checkbox";cb.checked=work.nophoto;ph.classList.toggle("off",work.nophoto);cb.addEventListener("change",()=>{work.nophoto=cb.checked;ph.classList.toggle("off",cb.checked);later()});off.append(cb,"Don’t use this photo");
+it.append(ph,el("div","srcs",`Credit as shown: ${d.p.by}, ${d.p.lic}`),input(()=>work.palt,v=>work.palt=v,base.palt,true),off);parts.push(it)}
+const nt=el("textarea");nt.rows=1;nt.placeholder="e.g. find a better photo, check the charter date";nt.value=note;nt.id="note-"+d.id;nt.addEventListener("input",()=>{note=nt.value;later()});
+parts.push(item("Note for Claude","",nt));
+const act=el("div","act"),go=el("button","go");go.addEventListener("click",()=>{ok=!ok;clearTimeout(timer);save();if(ok)det.open=false});act.append(go,state);parts.push(act);
+body.querySelectorAll(":scope>:not(.flag)").forEach(n=>n.remove());body.append(...parts);det._go=go};
+function paint(){const s=SAVED[d.id],stale=s&&s.rev!==d.rev&&(s.ok||s.note||(s.edits&&Object.keys(s.edits).length));
+pill.className="pill"+(approved(d)?" ok":stale?" stale":"");pill.textContent=approved(d)?"Approved":stale?"Changed since your review":"To review";
+if(det._go){det._go.disabled=d.ok;det._go.className="go"+(approved(d)?" done":"");det._go.textContent=d.ok?"Approved and applied":ok?"Approved ✓ (tap to undo)":"Approve "+d.n}
+det.hidden=filter==="todo"?approved(d)&&!det.open:filter==="done"?!approved(d):false}
+// Take up what the database holds, unless the reviewer is in the middle of typing here.
+// Unsaved typing is never overwritten by what arrives from the database.
+function refresh(){const s=live(d);if(pending||busy||(det.contains(document.activeElement)&&document.activeElement.matches("textarea,input")))return paint();
+work=JSON.parse(JSON.stringify(base));if(s){Object.assign(work,JSON.parse(JSON.stringify(s.edits||{})));note=s.note||"";ok=!!s.ok}else{note="";ok=false}
+build();paint()}
+build();paint();det.open=false;
+CARDS[d.id]={refresh,paint};return det}
+
+function render(){const list=$("list");list.replaceChildren();let day=null;
+for(const d of DATA){if(d.day!==day){day=d.day;list.append(el("h2","",dayName(day)))}list.append(card(d))}
+list.style.display="grid";list.style.gap="10px";summary()}
+function setFilter(f){filter=f;for(const k of ["todo","done","all"])$("f-"+k).setAttribute("aria-pressed",String(k===f));Object.values(CARDS).forEach(c=>c.paint())}
+for(const k of ["todo","done","all"])$("f-"+k).addEventListener("click",()=>setFilter(k));
+
+(async()=>{
+try{DATA=await(await fetch("data.json")).json()}catch(e){$("sum").textContent="The places couldn’t be loaded. Reload the page to try again.";return}
+render();
+const warn=t=>{$("msg").textContent=t;$("msg").hidden=false};
+const slow=setTimeout(()=>warn("Still connecting to your saved review. You can read the places, but approvals won’t save until it connects."),10000);
+try{db=window.claude?await window.claude.use("db"):null}catch(e){db=null}
+if(!db){clearTimeout(slow);warn("Saving is unavailable in this view, so approvals and changes here won’t be kept. Open the page on claude.ai while signed in.");return}
+db.collection("reviews").onSnapshot(snap=>{clearTimeout(slow);$("msg").hidden=true;
+for(const doc of snap.docs){const v=doc.data();if(v&&v.id)SAVED[v.id]=JSON.parse(JSON.stringify(v))}
+Object.values(CARDS).forEach(c=>c.refresh());summary()},()=>{clearTimeout(slow);warn("Your saved review couldn’t be read. Reload the page to try again.")});
+})();
+</script>
+</body>
+</html>

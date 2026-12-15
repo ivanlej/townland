@@ -9,10 +9,15 @@
     "check": "node tools/check_days.js",
     "review": "node tools/review_day.js",
     "shape": "node tools/make_shape.js",
-    "sync": "node tools/sync_days.js"
+    "sync": "node tools/sync_days.js",
+    "towns": "node tools/make_towns.js",
+    "photo": "node tools/add_photo.js",
+    "review-page": "node tools/make_review.js",
+    "apply-review": "node tools/apply_review.js"
   },
   "devDependencies": {
     "maplibre-gl": "6.22.0",
-    "mapshaper": "^0.8.23"
+    "mapshaper": "^0.8.23",
+    "sharp": "^0.35.6"
   }
 }

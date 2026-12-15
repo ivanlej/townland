@@ -90,15 +90,43 @@ header h1{font-size:24px}
 .tiers span:last-child{text-align:right}
 .share{white-space:pre-wrap;font-size:15px;background:var(--sea);border-radius:12px;padding:8px 12px;margin:8px 0}
 .end .bar button{box-shadow:none}
+/* The end card's buttons stay in view when the card has to scroll inside itself. */
+.end{padding-bottom:0}.end .bar{position:sticky;bottom:0;background:var(--card);padding:6px 0 10px}.end.folded{padding-bottom:10px}
+#copied:empty{display:none}
 #total{font-size:44px}
-#story{max-height:58dvh}
+#story{max-height:58dvh;padding-bottom:0}
 .story .big{font-size:26px;margin:0}.story .ga{font-size:15px}
-.story .fact{margin:6px 0 10px}
+.story .fact{margin:6px 0}
+/* The story card: name, meaning, where the guess landed and the figures always show. On a
+   phone the photo, the timeline or history and the name word wait behind "More" (.open),
+   and a thumbnail stands in for the photo; beside the map everything shows. A place with
+   no extras (.plain) has no "More": its history just shows, as it always did. */
+.shead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.thumb{flex:none;width:76px;height:57px;object-fit:cover;border-radius:10px;padding:0;min-height:0;border:0;background:var(--sea);cursor:pointer}
+#sland{margin:4px 0 0}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin:8px 0 2px}
+.figs div{display:grid}.figs dt{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--soft)}
+.figs dd{margin:0;font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere}.figs small{font-weight:400;font-size:12px;color:var(--soft)}
+#smore{min-height:32px;font-size:13px;padding:0 10px;border-radius:10px;margin:6px 0 2px}
+.story #sextra{display:none}.story.open #sextra,.story.plain #sextra{display:block}
+.story.open .thumb,.story.plain #smore{display:none}
+#sphoto{margin:8px 0 6px}#sphoto img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:12px;background:var(--sea)}
+#sphoto figcaption{font-size:11px;margin-top:3px}#sphoto a{color:inherit}
+.tl{list-style:none;margin:8px 0;padding:0;display:grid;gap:5px;font-size:14px;line-height:1.35;color:var(--soft)}
+.tl li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px}.tl b{color:var(--ink);font-weight:600}
+#sword i{color:var(--acc);font-weight:600}
+.snav{position:sticky;bottom:0;background:var(--card);padding:6px 0 10px}
+/* The day's five places on the end card: a row each, and a tap opens the place's story. */
+.rows{display:grid;margin:6px 0 2px}
+.prow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;min-height:34px;padding:0 4px;border-radius:0;background:transparent;color:var(--ink);font-weight:500;font-size:15px;text-align:left;border-bottom:1px solid color-mix(in srgb,var(--coast) 30%,transparent)}
+.prow:last-child{border-bottom:0}.prow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .pk{font-size:12px;color:var(--soft);font-weight:400}.prow b{font-family:"Familjen Grotesk",sans-serif;font-size:17px;color:var(--acc)}
 .snav button{min-height:40px;box-shadow:inset 0 0 0 2px var(--coast);padding:0 12px}.snav #sprev,.snav #snext{flex:0 0 48px;font-size:22px;padding:0}
 /* Folded, the end card is one slim row (score and a button), so the whole journey shows. */
 .end.folded{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
 .end.folded .step{order:2;min-height:0}
 .end.folded #endlab,.end.folded #endmore{display:none}
+@media (hover:hover){.prow:hover{background:var(--sea)}}
 .end.folded #total{font-size:30px}
 .small{font-size:13px;color:var(--soft)}
 dialog{border:0;border-radius:16px;padding:16px 18px;max-width:min(92vw,440px);background:var(--card);color:var(--ink);box-shadow:var(--lift)}
@@ -109,6 +137,8 @@ dialog button{width:100%}
 /* Short phones: tighter cards so more of the map shows. */
 @media (max-height:600px) and (max-aspect-ratio:4/5){
 header h1{font-size:21px}.card{padding:8px 12px}.big{font-size:24px}.ga{font-size:14px}.mean,.fact{font-size:13px}.step .pts{font-size:26px}
+/* The end card: the five rows matter more than the preview of the copied text. */
+.end .share{display:none}#total{font-size:34px}.prow{min-height:30px;font-size:14px}
 }
 /* Landscape and desktop: the cards in a column on the left, the map beside them.
    The map is kept no wider than 1.3x its height (layout() in the script): the tiles
@@ -118,9 +148,14 @@ header h1{font-size:21px}.card{padding:8px 12px}.big{font-size:24px}.ga{font-siz
 .panel{grid-area:1/1;padding:4px 0 6px calc(10px + env(safe-area-inset-left))}
 .mapbox{grid-area:1/2;justify-self:center;width:calc(100% - 20px);margin:0 10px;border-radius:14px}
 .attr{grid-area:2/1/3/3}
+#story{max-height:none}
+/* Beside the map the cards have the column's full height and scroll inside it if they must. */
+.pbot{flex:0 1 auto}
+.story #sextra{display:block}.story #smore,.story .thumb{display:none}
 }
 @media (min-aspect-ratio:4/5) and (max-height:520px){
 header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding:8px 12px}.big{font-size:24px}.ga{font-size:14px}.mean,.fact{font-size:13px}.step .pts{font-size:26px}
+.end .share{display:none}#total{font-size:30px}.prow{min-height:28px;font-size:14px}.end,#story{padding-bottom:0}
 }
 [hidden]{display:none!important}
 </style>
@@ -160,9 +195,18 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 
 <section class="card story" id="story" hidden aria-live="polite">
 <div class="step done"><span id="sstep"></span><span class="pts" id="spts"></span></div>
-<h2 class="big" id="sname"></h2>
-<div class="mean"><span class="ga" id="sga"></span> <span id="smean"></span></div>
+<div class="shead"><div><h2 class="big" id="sname"></h2>
+<div class="mean"><span class="ga" id="sga"></span> <span id="smean"></span></div></div>
+<button class="thumb" id="sthumb" aria-label="Show the photo" hidden></button></div>
+<p class="small" id="sland"></p>
+<dl class="figs" id="sfigs" hidden></dl>
+<button class="ghost" id="smore" aria-expanded="false" aria-controls="sextra">More</button>
+<div id="sextra">
+<figure id="sphoto" hidden><img id="simg" alt="" loading="lazy"><figcaption class="small" id="scredit"></figcaption></figure>
+<ol class="tl" id="stl" hidden></ol>
 <p class="fact" id="shist"></p>
+<p class="fact" id="sword" hidden></p>
+</div>
 <div class="bar snav"><button class="ghost" id="sprev" aria-label="Previous place">‹</button><button class="ghost" id="sall">Whole journey</button><button class="ghost" id="snext" aria-label="Next place">›</button></div>
 </section>
 
@@ -170,9 +214,10 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <div class="step"><span id="endlab">Today’s journey</span><button class="ghost" id="fold" aria-expanded="true" aria-controls="endmore">See the map</button></div>
 <div class="pts" id="total"></div>
 <div id="endmore">
+<div class="rows" id="rows"></div>
 <div class="share" id="share"></div>
 <div class="bar"><button class="main" id="copy">Copy result</button><button class="ghost" id="again">Play yesterday’s</button></div>
-<p class="small" id="copied" aria-live="polite" style="margin:6px 0 0"></p>
+<p class="small" id="copied" aria-live="polite" style="margin:0 0 8px"></p>
 </div>
 </section>
 
@@ -180,7 +225,7 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 </div>
 </div>
 
-<p class="attr" id="attr"><a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless 2024</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2024), <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="license noopener">CC BY-NC-SA 4.0</a>. Counties © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL</p>
+<p class="attr" id="attr"><a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless 2024</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2024), <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="license noopener">CC BY-NC-SA 4.0</a>. Counties and places © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL. Population: CSO, NISRA</p>
 </main>
 </div>
 
@@ -191,7 +236,7 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <li>Tap the map where you think each one is, then lock it in. Drag to move the map; pinch, or use + and −, to zoom.</li>
 <li>Up to 100 points for closeness: anywhere within 5 km scores the full 100. Land in the right county for at least 50.</li>
 <li>The county hint names the county but halves your points.</li>
-<li>At the end, tap any place on the map, or zoom in on it, for a short history.</li>
+<li>At the end, tap any place in the list or on the map for its story: where your guess landed, a few figures, a photo and a short history.</li>
 <li>Finish by naming a place-name word: rarer answers score more, and a near-miss spelling still counts. Those scores are estimates until real players’ answers are counted.</li>
 <li>Names, meanings and locations are checked against logainm.ie and townlands.ie.</li>
 <li>Your finished game (where you tapped and what you answered) is saved without your name or email, to count how everyone did.</li>
@@ -211,6 +256,8 @@ let keys=[],ki=0,dayN=1;
 const FULL_KM=5;
 let set=0,round=0,guess=null,hint=false,locked=false,scores=[],played=[],fscore=null;
 let ended=false,si=-1,jz=0,quiet=false; // end screen: which place's story shows, and the journey view's zoom
+const PREVIEW=new URLSearchParams(location.search).has("preview"); // ?preview shows unapproved extras too, for checking a day before it is approved
+let more=false; // on a phone: whether the story card is opened out with "More"
 
 // ---- Map -------------------------------------------------------------
 // The tiles in tiles/ (see tools/fetch_tiles.js) come in three areas, and the map
@@ -313,6 +360,24 @@ const countiesReady=fetch("counties.json").then(r=>r.json()).then(j=>{
 for(const f of j.features){let a=180,b=90,c=-180,d=-90;for(const p of polys(f))for(const[x,y]of p[0]){if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>d)d=y}f.bb=[a,b,c,d]}
 COUNTIES=j.features}).catch(()=>{});
 
+// ---- Towns -----------------------------------------------------------
+// towns.json is the settlement table (tools/make_towns.js): every city and town on the
+// island with 1,500 people or more, largest first, as [name, county, lon, lat, population,
+// census year]. It gives a city or town its population and rank, and says where a guess
+// landed. If it fails to load, the story card just leaves those out.
+let TOWNS=[];
+fetch("towns.json").then(r=>r.json()).then(j=>{TOWNS=j.towns||[]}).catch(()=>{});
+const nth=n=>n+(n%100>10&&n%100<14?"th":["th","st","nd","rd"][n%10]||"th");
+const townOf=t=>TOWNS.findIndex(r=>r[0]===t.n&&cnorm(r[1]).split("/").includes(cnorm(t.c).split("/")[0]));
+// Where a guess fell, in words: the nearest town, and the county (or the sea) it is in.
+function landing(p){const far=p.d<1?"":` · ${Math.round(p.d)} km away`;
+if(p.d<=(p.t.r||FULL_KM))return"Your guess: spot on";
+let best=null,bd=1/0;for(const r of TOWNS){const d=km(p.guess[1],p.guess[0],r[3],r[2]);if(d<bd){bd=d;best=r}}
+const c=COUNTIES.length?countyAt(p.guess):null,sea=COUNTIES.length&&!c;
+if(!best||best===TOWNS[townOf(p.t)])return`Your guess: ${sea?"in the sea":c?"in Co. "+c.properties.n:"on the map"}${far}`;
+const where=sea?`in the sea, ${Math.round(bd)} km from ${best[0]}`:bd<3?`at ${best[0]}, Co. ${best[1]}`:bd<15?`near ${best[0]}, Co. ${c?c.properties.n:best[1]}`:`${Math.round(bd)} km from ${best[0]}${c?", in Co. "+c.properties.n:""}`;
+return`Your guess: ${where}${far}`}
+
 // ---- Game ------------------------------------------------------------
 // Kinds of place, as the label over each round. A day runs easiest first: a city
 // of over 50,000 people at round 1, an ordinary townland at round 5.
@@ -341,7 +406,7 @@ const d=km(guess[1],guess[0],t.la,t.lo),e=Math.exp(-Math.max(0,d-(t.r||FULL_KM))
 // Right county: at least 50, plus half the distance score. Never less than distance alone.
 const tc=countyNamed(t.c),pick=COUNTIES.length?countyAt(guess):null,right=!!tc&&pick===tc;
 let s=Math.round(right?50+50*e:100*e);if(hint)s=Math.round(s/2);
-scores.push(s);played.push({guess,truth,n:t.n,t,s,hint});
+scores.push(s);played.push({guess,truth,n:t.n,t,s,hint,d});
 $("step").textContent=d<1?"Spot on":`${Math.round(d)} km away${hint?' · hint used':''}`;$("steprow").classList.add("done");
 $("county").textContent="";$("rpts").textContent=`+${s}`;$("rpts").hidden=false;$("hintb").hidden=true;
 $("rcounty").textContent="Co. "+t.c;const rp=$("rpick");rp.className=right?"ok":"";
@@ -392,7 +457,10 @@ const sq=s=>s>=80?"\u{1F7E9}":s>=50?"\u{1F7E8}":s>=20?"\u{1F7E7}":"⬜";
 // A full https:// link, so chat apps make it tappable and nobody has to type the address.
 const url=/^https?:$/.test(location.protocol)?"\n"+location.origin+location.pathname.replace(/(index\.html)?$/,""):"";
 $("share").textContent=`Townland #${dayN}${set?' (bonus)':''} — ${tot}/600\n${scores.map(sq).join("")} ⛰️${fscore}${url}`;
-$("again").hidden=ki<=0;$("copied").textContent="";
+$("again").hidden=ki<=0;$("copied").textContent="";more=false;
+// The five places as rows: a tap opens the place's story.
+$("rows").replaceChildren(...played.map((p,i)=>{const b=el("button","prow");b.append(el("span","",sq(p.s)),el("span","",p.n),el("span","pk",KIND[p.t.k]||""),el("b","",`+${p.s}`));
+b.setAttribute("aria-label",`${p.n}, ${p.s} points: its story`);b.addEventListener("click",()=>story(i,true));return b}));
 // The day's journey: every townland and every guess on one map.
 clearMarks();outline(null);shape(null);
 setLines(played.map(p=>[p.guess,p.truth]));
@@ -410,8 +478,25 @@ const c=map&&map.cameraForBounds(b,{padding:pads(m),maxZoom:9});jz=c?c.zoom:0}}
 function story(i,move){si=i;const on=i>=0;$("story").hidden=!on;$("end").hidden=on;
 if(!on){shape(null);fold(SIDE.matches?$("end").classList.contains("folded"):true,!move);return}
 const p=played[i],t=p.t;shape(t);$("sstep").textContent=`${i+1} of ${played.length}${t.k?" · "+(KIND[t.k]||t.k):""} · Co. ${t.c}`;$("spts").textContent=`+${p.s}`;
-$("sname").textContent=t.n;$("sga").textContent=t.ga;$("smean").textContent=`“${t.m}”`;$("shist").textContent=t.h||t.f;
+$("sname").textContent=t.n;$("sga").textContent=t.ga;$("smean").textContent=`“${t.m}”`;$("sland").textContent=landing(p);
+// The extras (figures, timeline, name word, photo) show only for a place the owner has approved ("ok").
+const x=t.ok||PREVIEW?t:{},figs=[],ti=x===t?townOf(t):-1;
+if(ti>=0){const r=TOWNS[ti];figs.push(["Population",r[4].toLocaleString("en-IE"),r[5]],["Rank",nth(ti+1),"on the island"])}
+for(const f of x.fig||[])figs.push([f.l,f.v]);
+$("sfigs").hidden=!figs.length;$("sfigs").replaceChildren(...figs.slice(0,3).map(([l,v,note])=>{const d=el("div"),dd=el("dd","",v);if(note)dd.append(" ",el("small","",String(note)));d.append(el("dt","",l),dd);return d}));
+const tl=x.tl&&x.tl.length?x.tl:null;$("stl").hidden=!tl;$("shist").hidden=!!tl;$("shist").textContent=t.h||t.f;
+if(tl)$("stl").replaceChildren(...tl.map(e=>{const li=el("li");li.append(el("b","",e.y),el("span","",e.e));return li}));
+const w=x.w;$("sword").hidden=!w;if(w){const also=(w.x||[]).join(" and ");$("sword").replaceChildren(el("i","",w.w),` means ${w.m}${also?". Also in "+also:""}.`)}
+const ph=x.p&&x.p.f?"photos/"+encodeURIComponent(x.p.f):"";$("sphoto").hidden=!ph;$("sthumb").hidden=!ph;
+if(ph){$("simg").src=ph;$("simg").alt=x.p.alt||t.n;$("sthumb").style.background=`center/cover url("${ph}") var(--sea)`;
+const a=el("a","",`${x.p.by}, ${x.p.lic}`);a.href=/^https?:/.test(x.p.u||"")?x.p.u:"https://"+x.p.u;a.target="_blank";a.rel="noopener";$("scredit").replaceChildren("Photo: ",a)}
+const plain=!tl&&!w&&!ph;$("story").classList.toggle("plain",plain);open(more&&!plain);$("story").scrollTop=0;
 if(move)fit([[t.lo-.01,t.la-.01],[t.lo+.01,t.la+.01]],30,{maxZoom:9.5})}
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+// "More" opens the story card out over the map on a phone; the map is refitted to what is left.
+function open(on){$("story").classList.toggle("open",on);$("smore").textContent=on?"Less":"More";$("smore").setAttribute("aria-expanded",String(on))}
+function toggle(){more=!more;open(more);const t=played[si]&&played[si].t;if(t)fit([[t.lo-.01,t.la-.01],[t.lo+.01,t.la+.01]],30,{maxZoom:9.5})}
+$("smore").addEventListener("click",toggle);$("sthumb").addEventListener("click",toggle);
 // After each map move on the end screen: zoomed well in past the journey view, show the
 // story of the place nearest the middle of the clear area; zoomed back out, put it away.
 function tour(){if(!ended||!map||quiet)return;

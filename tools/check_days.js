@@ -11,6 +11,11 @@
 // with --offline, that part is skipped. The API has no explanatory note, so
 // meanings ("m") still have to be checked by reading the page in "src".
 //
+// It also checks each place's extras for the story card: the figures ("fig"), the
+// timeline ("tl", with its sources "ts"), the name word ("w") and the photo ("p", a file
+// in photos/). A place shows its extras only once the owner has approved it ("ok": true),
+// so a place in the next few days that is not approved yet gets a warning.
+//
 // Errors exit with status 1. Warnings (older days without the ramp, points within
 // a few hundred metres of a county line, Logainm unreachable) are printed but
 // don't fail.
@@ -108,6 +113,66 @@ function shapeKm(x, y, g) {
   return kmToEdge(x, y, { geometry: { type: 'MultiPolygon', coordinates: asPolys } });
 }
 
+// ---- Extras ----------------------------------------------------------
+// The figures a kind of place may carry, three at most. A city or town's population and
+// rank are not typed: the game reads them from towns.json, which leaves room for one more.
+const FIGS = {
+  city: ['First recorded', 'Charter'], town: ['First recorded', 'Charter'], village: ['Population', 'First recorded'],
+  townland: ['Area', 'Barony', 'Civil parish'], landmark: ['Built', 'First recorded'], mountain: ['Height', 'Rank'],
+  cliff: ['Height'], lake: ['Area'], beach: ['Length'],
+};
+const FREE = /^(CC BY(-SA)? [\d.]+|CC0( [\d.]+)?|Public domain)$/;
+const townsFile = path.join(root, 'towns.json');
+const towns = fs.existsSync(townsFile) ? JSON.parse(fs.readFileSync(townsFile, 'utf8')).towns : null;
+const usedPhotos = new Set();
+function checkExtras(at, t) {
+  if (t.ok !== undefined && typeof t.ok !== 'boolean') err(at, '"ok" should be true or left out');
+  const isTown = t.k === 'city' || t.k === 'town';
+  if (isTown && towns && !towns.some(r => r[0] === t.n && findCounty(r[1]) === findCounty(t.c))) warn(at, `not in towns.json under this name and county, so the story card will show no population or rank`);
+  if (t.fig !== undefined) {
+    const allowed = FIGS[t.k] || [];
+    if (!Array.isArray(t.fig) || !t.fig.length) err(at, '"fig" should be a list of figures, or left out');
+    else {
+      if (t.fig.length > (isTown ? 1 : 3)) err(at, `${t.fig.length} figures; a ${t.k} takes ${isTown ? 'one beside its population and rank' : 'three at most'}`);
+      for (const f of t.fig) {
+        if (!f.l || !f.v || !f.s) err(at, `figure ${JSON.stringify(f)} needs a label "l", a value "v" and a source "s"`);
+        else if (!allowed.includes(f.l)) err(at, `figure "${f.l}" is not one a ${t.k || 'place'} takes (${allowed.join(', ') || 'none'})`);
+        else if (String(f.v).length > 24) err(at, `figure "${f.l}" is "${f.v}"; keep a value to 24 characters`);
+      }
+      if (new Set(t.fig.map(f => f.l)).size !== t.fig.length) err(at, 'the same figure appears twice');
+    }
+  }
+  if (t.tl !== undefined) {
+    if (!isTown) err(at, `a timeline ("tl") is for cities and towns; a ${t.k || 'place'} keeps its short history`);
+    else if (!Array.isArray(t.tl) || t.tl.length < 3 || t.tl.length > 5) err(at, 'a timeline has three to five entries');
+    else for (const e of t.tl) {
+      if (!e.y || !e.e) err(at, `timeline entry ${JSON.stringify(e)} needs a year "y" and a line "e"`);
+      else if (e.e.length > 90) err(at, `timeline entry for ${e.y} is ${e.e.length} characters; keep it to 90`);
+    }
+    if (!t.ts) err(at, 'timeline ("tl") has no sources ("ts")');
+  }
+  if (t.w !== undefined) {
+    const w = t.w;
+    if (!w.w || !w.m || !w.s) err(at, 'name word ("w") needs the word "w", its meaning "m" and a source "s"');
+    if (!Array.isArray(w.x) || w.x.length !== 2 || w.x.includes(t.n)) err(at, 'name word ("w") needs two other places sharing the word, in "x"');
+  }
+  if (t.p !== undefined) {
+    const p = t.p, file = path.join(root, 'photos', String(p.f));
+    if (!p.f || !/^[a-z0-9-]+\.jpg$/.test(p.f)) err(at, `photo file "${p.f}" should be lower-case letters, digits and hyphens, ending .jpg`);
+    else if (!fs.existsSync(file)) err(at, `photos/${p.f} does not exist (run npm run photo)`);
+    else {
+      usedPhotos.add(p.f);
+      if (fs.statSync(file).size > 120000) err(at, `photos/${p.f} is ${Math.round(fs.statSync(file).size / 1024)} KB; keep a photo under 120 KB`);
+    }
+    if (!p.by || !p.u) err(at, 'photo ("p") needs its author "by" and its page "u": the credit is required by the licence');
+    if (!FREE.test(p.lic || '')) err(at, `photo licence is "${p.lic}"; only CC BY, CC BY-SA, CC0 or Public domain`);
+    if (!p.alt) warn(at, 'photo has no description ("alt") for screen readers');
+  }
+}
+// The date in Dublin today, and the date n days on.
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Dublin' }).format(new Date());
+const plus = (d, n) => new Date(Date.parse(d + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10);
+
 let errors = 0, warnings = 0;
 const err = (d, m) => { errors++; console.log(`ERROR ${d}: ${m}`); };
 const warn = (d, m) => { warnings++; console.log(`warn  ${d}: ${m}`); };
@@ -136,6 +201,8 @@ for (const [day, d] of [...Object.entries(days.days).sort(), ...(pool.length ? [
     if (t.r !== undefined && !NATURAL.includes(t.k)) warn(at, `"r" is meant for natural features (${NATURAL.join(', ')}), not a ${t.k || 'place'}`);
     const id = logainmId(t.src);
     if (id) queue.push({ at, t, id });
+    checkExtras(at, t);
+    if (!isPool && !t.ok && day >= today && day <= plus(today, 3)) warn(at, 'not approved yet ("ok"), so its figures, timeline, name word and photo will not show; approve it on the review page');
     // "g": the place's outline, shapes/<g>.json (made by npm run shape).
     if (t.g !== undefined) {
       const file = path.join(root, 'shapes', `${t.g}.json`);
@@ -179,6 +246,7 @@ for (const [day, d] of [...Object.entries(days.days).sort(), ...(pool.length ? [
   if (!F || !F.q || !Array.isArray(F.a) || !F.a.length) err(day, 'missing final question');
   else F.a.forEach(a => { if (!Array.isArray(a.w) || !a.g || !(a.p > 0 && a.p <= 100)) err(day, `bad final answer ${JSON.stringify(a)}`); });
 }
+if (fs.existsSync(path.join(root, 'photos'))) for (const f of fs.readdirSync(path.join(root, 'photos'))) if (!usedPhotos.has(f)) warn('photos', `photos/${f} is not used by any place`);
 (async () => {
   const places = Object.values(days.days).reduce((n, d) => n + (d.townlands || []).length, 0) + pool.length;
   let logainm;
