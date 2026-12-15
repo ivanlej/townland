@@ -38,6 +38,7 @@ Hosting: Vercel project `townland`, connected to this repo. Every push to `main`
 - The tour: on the end screen, tapping a place's row or marker, or zooming in on one by hand, swaps the result card for a story card with buttons to step through the day's places or go back to the whole journey. `story()` and `tour()` in `index.html` run it.
 - The story card always shows the name, meaning, points, where the guess landed (`landing()`: the nearest town in `towns.json` and the county, or the sea) and up to three figures. On a phone the photo, the timeline or short history and the name word wait behind a "More" button, with a thumbnail standing in for the photo; beside the map everything shows. A place with no extras shows its short history as before, with no "More".
 - `?preview` on the address shows unapproved extras too, for looking at a day before it is approved.
+- One go a day: the game in progress is kept in the browser's `localStorage` under `townland:<date>` (`keep()`, `kept()` and `resume()` in `index.html`), saved after every locked guess. A reload comes back at the next round still to play, or at the end screen once the day is finished, and does not record the game a second time. The owner asked for this on 15 December 2026 so a refresh can't be used to replay a day. It is per browser: a private window or another device can still play again until there are logins.
 - "How to play" is the `?` button in the header (a `<dialog>`); keep it in step with the scoring rules.
 
 ## Content rules (keep these)
