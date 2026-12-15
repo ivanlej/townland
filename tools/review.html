@@ -54,6 +54,12 @@ textarea,input[type=text]{font:inherit;color:inherit;width:100%;border:0;border-
 .act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
 .go{background:var(--acc);color:var(--card);flex:1 1 200px;min-height:50px;font-size:16px}
 .go.done{background:transparent;color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+/* A day is approved in one go from its heading; the button inside a place is the smaller, single one. */
+.dayhead{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}
+.dayhead h2{margin:0}
+.dayhead .go{flex:0 0 auto;min-height:44px;font-size:15px}
+.act .go{flex:0 1 auto;min-height:40px;font-size:14px;background:transparent;color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.flagline{color:var(--warn);font-size:13px;letter-spacing:0}
 .state{font-size:12px;color:var(--soft)}
 .hint{font-size:12px;color:var(--soft)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -67,7 +73,7 @@ textarea,input[type=text]{font:inherit;color:inherit;width:100%;border:0;border-
 <div class="chips" role="group" aria-label="Which places to show">
 <button id="f-todo" aria-pressed="true">To review</button><button id="f-done" aria-pressed="false">Approved</button><button id="f-all" aria-pressed="false">All</button>
 </div>
-<div class="hint">Tap any value to correct it; your changes and approvals save as you go. Clear a figure or a timeline line to remove it. When you are done, tell Claude: “apply the review”.</div>
+<div class="hint">Approve a whole day with the button beside its date. Open a place to read it against its sources; tap any value to correct it, or clear a figure or timeline line to remove it. Everything saves as you go. When you are done, tell Claude: “apply the review”.</div>
 <div class="msg" id="msg" hidden></div>
 </div>
 <div id="list"></div>
@@ -79,6 +85,7 @@ const KIND={city:"City",town:"Town",village:"Village",landmark:"Landmark",mounta
 const nth=n=>n+(n%100>10&&n%100<14?"th":["th","st","nd","rd"][n%10]||"th");
 const dayName=d=>d==="pool"?"Pool (not in a day yet)":new Date(d+"T12:00").toLocaleDateString("en-IE",{weekday:"long",day:"numeric",month:"long"});
 let DATA=[],db=null,filter="todo";
+const DAYS={};    // day -> its "Approve all" button
 const SAVED={};   // id -> the decision as last read from, or written to, the database
 const CARDS={};   // id -> {refresh()}
 
@@ -92,13 +99,15 @@ const live=d=>{const s=SAVED[d.id];return s&&s.rev===d.rev?s:null};
 const approved=d=>d.ok||!!(live(d)&&live(d).ok);
 
 function summary(){const n=DATA.length,a=DATA.filter(approved).length,e=DATA.filter(d=>live(d)&&live(d).edits&&Object.keys(live(d).edits).length).length;
+for(const[day,b]of Object.entries(DAYS)){const ps=DATA.filter(x=>x.day===day),all=ps.every(approved),applied=ps.every(x=>x.ok),one=ps.length===1;
+b.disabled=applied;b.className="go"+(all?" done":"");b.textContent=applied?"Approved and applied":all?"Approved ✓ (tap to undo)":one?"Approve it":`Approve all ${ps.length}`}
 $("sum").textContent=n?`${n-a} to review · ${a} approved${e?` · ${e} with your changes`:""}`:"No places to review."}
 
 function card(d){
 const det=el("details","place"),sum=el("summary"),pill=el("span","pill");
 const where=el("div","where",`${d.day==="pool"?"Pool":"Round "+d.round} · ${KIND[d.k]||d.k||"Place"} · Co. ${d.c}`);
 const name=el("div");name.append(el("h3","",d.n),el("span","ga",d.ga));
-sum.append(where,name,pill);det.append(sum);
+sum.append(where,name,pill);if(d.flag)sum.append(el("div","where flagline","Check: "+d.flag));det.append(sum);
 const body=el("div","body");det.append(body);
 // The working copy: what the page shows, starting from the saved edits over the draft.
 const base={m:d.m,f:d.f,h:d.h,fig:d.fig.map(f=>({...f})),tl:d.tl.map(e=>({...e})),w:d.w?{...d.w,x:[...d.w.x]}:null,palt:d.p?d.p.alt||"":"",nophoto:false};
@@ -118,7 +127,6 @@ t.addEventListener("input",()=>{set(t.value);t.classList.toggle("changed",t.valu
 t.classList.toggle("changed",t.value!==(was??""));return t}
 function item(label,src,...kids){const it=el("div","item"),lab=el("div","lab",label);it.append(lab,...kids);if(src)it.append(sources(src));return it}
 
-if(d.flag)body.append(el("div","flag","Check: "+d.flag));
 const build=()=>{
 const parts=[];
 parts.push(item("Meaning",d.src,input(()=>work.m,v=>work.m=v,base.m)));
@@ -138,11 +146,12 @@ const off=el("label","check"),cb=el("input");cb.type="checkbox";cb.checked=work.
 it.append(ph,el("div","srcs",`Credit as shown: ${d.p.by}, ${d.p.lic}`),input(()=>work.palt,v=>work.palt=v,base.palt,true),off);parts.push(it)}
 const nt=el("textarea");nt.rows=1;nt.placeholder="e.g. find a better photo, check the charter date";nt.value=note;nt.id="note-"+d.id;nt.addEventListener("input",()=>{note=nt.value;later()});
 parts.push(item("Note for Claude","",nt));
-const act=el("div","act"),go=el("button","go");go.addEventListener("click",()=>{ok=!ok;clearTimeout(timer);save();if(ok)det.open=false});act.append(go,state);parts.push(act);
+const act=el("div","act"),go=el("button","go");go.addEventListener("click",()=>setOk(!ok));act.append(go,state);parts.push(act);
 body.querySelectorAll(":scope>:not(.flag)").forEach(n=>n.remove());body.append(...parts);det._go=go};
+function setOk(v){if(d.ok||ok===v)return;ok=v;clearTimeout(timer);save();if(ok)det.open=false}
 function paint(){const s=SAVED[d.id],stale=s&&s.rev!==d.rev&&(s.ok||s.note||(s.edits&&Object.keys(s.edits).length));
 pill.className="pill"+(approved(d)?" ok":stale?" stale":"");pill.textContent=approved(d)?"Approved":stale?"Changed since your review":"To review";
-if(det._go){det._go.disabled=d.ok;det._go.className="go"+(approved(d)?" done":"");det._go.textContent=d.ok?"Approved and applied":ok?"Approved ✓ (tap to undo)":"Approve "+d.n}
+if(det._go){det._go.disabled=d.ok;det._go.className="go"+(approved(d)?" done":"");det._go.textContent=d.ok?"Approved and applied":ok?"Approved ✓ (tap to undo)":"Approve only "+d.n}
 det.hidden=filter==="todo"?approved(d)&&!det.open:filter==="done"?!approved(d):false}
 // Take up what the database holds, unless the reviewer is in the middle of typing here.
 // Unsaved typing is never overwritten by what arrives from the database.
@@ -150,10 +159,11 @@ function refresh(){const s=live(d);if(pending||busy||(det.contains(document.acti
 work=JSON.parse(JSON.stringify(base));if(s){Object.assign(work,JSON.parse(JSON.stringify(s.edits||{})));note=s.note||"";ok=!!s.ok}else{note="";ok=false}
 build();paint()}
 build();paint();det.open=false;
-CARDS[d.id]={refresh,paint};return det}
+CARDS[d.id]={refresh,paint,setOk};return det}
 
 function render(){const list=$("list");list.replaceChildren();let day=null;
-for(const d of DATA){if(d.day!==day){day=d.day;list.append(el("h2","",dayName(day)))}list.append(card(d))}
+for(const d of DATA){if(d.day!==day){day=d.day;const head=el("div","dayhead"),b=el("button","go"),of=day;head.append(el("h2","",dayName(day)),b);list.append(head);DAYS[day]=b;
+b.addEventListener("click",()=>{const ps=DATA.filter(x=>x.day===of),v=!ps.every(approved);ps.forEach(x=>CARDS[x.id].setOk(v))})}list.append(card(d))}
 list.style.display="grid";list.style.gap="10px";summary()}
 function setFilter(f){filter=f;for(const k of ["todo","done","all"])$("f-"+k).setAttribute("aria-pressed",String(k===f));Object.values(CARDS).forEach(c=>c.paint())}
 for(const k of ["todo","done","all"])$("f-"+k).addEventListener("click",()=>setFilter(k));
