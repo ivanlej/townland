@@ -192,7 +192,7 @@ header{padding-top:4px;padding-bottom:4px}header h1{font-size:20px}.card{padding
 <li>Up to 100 points for closeness: anywhere within 5 km scores the full 100. Land in the right county for at least 50.</li>
 <li>The county hint names the county but halves your points.</li>
 <li>At the end, tap any place on the map, or zoom in on it, for a short history.</li>
-<li>Finish by naming a place-name word: rarer answers score more. Those scores are estimates until real players’ answers are counted.</li>
+<li>Finish by naming a place-name word: rarer answers score more, and a near-miss spelling still counts. Those scores are estimates until real players’ answers are counted.</li>
 <li>Names, meanings and locations are checked against logainm.ie and townlands.ie.</li>
 <li>Your finished game (where you tapped and what you answered) is saved without your name or email, to count how everyone did.</li>
 </ul>
@@ -354,12 +354,20 @@ fit(box([guess,truth]),{top:40,bottom:40,left:70,right:110},{maxZoom:9.5});
 else{round=5;dots();$("clue").hidden=true;$("result").hidden=true;$("actbar").hidden=true;clearMarks();outline(null);shape(null);
 $("zoom").hidden=true;$("final").hidden=false;$("fout").innerHTML="";$("fin").value="";$("fin").disabled=false;$("fform").hidden=false;home();$("fin").focus()}
 });
+// A near-miss spelling still counts ("cnock" for cnoc): one slip (a wrong, missing, extra or
+// swapped letter), or two in a word of eight letters or more. Words of three letters must be exact.
+function slips(a,b){const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++){d[i]=[i];for(let j=1;j<=n;j++)d[i][j]=i?0:j}
+for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]}
+function answer(v){let hit=F.find(a=>a.w.includes(v));if(hit)return{hit,as:null};let best=9,as=null;
+for(const a of F)for(const w of a.w){const long=Math.max(v.length,w.length);if(long<4)continue;const s=slips(v,w);if(s<=(Math.min(v.length,w.length)>=8?2:1)&&s<best){best=s;hit=a;as=w}}
+return{hit,as}}
 $("fform").addEventListener("submit",e=>{
 e.preventDefault();if($("fin").disabled)return;
 const v=$("fin").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");if(!v)return;
-const hit=F.find(a=>a.w.includes(v));fscore=hit?hit.p:0;fans=v;$("fin").disabled=true;$("fin").blur();
+const {hit,as}=answer(v);fscore=hit?hit.p:0;fans=as||v;$("fin").disabled=true;$("fin").blur();
 const rows=F.map(a=>`<div><span>${a.g.split(" — ")[0]}</span><b style="width:${a.p}%;${a===hit?'':'opacity:.3'}"></b><span>${a.p}</span></div>`).join("");
-$("fout").innerHTML=`<div class="res"><div class="row"><span>${hit?hit.g:"Not one we know — 0 points"}</span><span class="pts">+${fscore}</span></div><div class="tiers">${rows}</div></div>`;
+$("fout").innerHTML=`<div class="res"><div class="row"><span>${hit?hit.g+(as?` · close enough to “${as}”`:""):"Not one we know — 0 points"}</span><span class="pts">+${fscore}</span></div><div class="tiers">${rows}</div></div>`;
 $("fform").querySelector("button").hidden=true;
 $("actbar").hidden=false;go.disabled=false;go.textContent="See today’s journey";go.focus();
 });
