@@ -529,7 +529,7 @@ $("helpb").addEventListener("click",()=>$("help").showModal());
 function load(i){ki=i;const k=keys[i],d=DAYS[k];T=d.townlands;FQ=d.final;F=FQ.a;dayN=dnum(k);round=0;scores=[];played=[];fscore=null;fans=null;
 $("fq").textContent=FQ.q;$("fnote").textContent=FQ.note||"";$("fform").querySelector("button").hidden=false;show();
 const v=kept(k);if(v)resume(v)}
-fetch("days.json").then(r=>r.json()).then(j=>{DAYS=j.days;START=j.start||START;const t=ymd(new Date());keys=Object.keys(DAYS).filter(k=>k<=t).sort();if(!keys.length)keys=[Object.keys(DAYS).sort()[0]];load(keys.length-1)}).catch(()=>{$("tname").textContent="Couldn’t load today’s game";$("step").textContent="Try again in a moment"});
+fetch("days.json").then(r=>r.json()).then(j=>{DAYS=j.days;START=j.start||START;const t=ymd(new Date());keys=Object.keys(DAYS).filter(k=>k<=t).sort();if(!keys.length){const all=Object.keys(DAYS).sort();keys=all.slice(0,Math.max(0,all.indexOf(j.preview))+1)}load(keys.length-1)}).catch(()=>{$("tname").textContent="Couldn’t load today’s game";$("step").textContent="Try again in a moment"});
 </script>
 </body>
 </html>

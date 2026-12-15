@@ -177,6 +177,9 @@ let errors = 0, warnings = 0;
 const err = (d, m) => { errors++; console.log(`ERROR ${d}: ${m}`); };
 const warn = (d, m) => { warnings++; console.log(`warn  ${d}: ${m}`); };
 
+// "preview": the day the page shows before the schedule starts (all the days up to it can be played).
+if (days.preview !== undefined && !days.days[days.preview]) err('preview', `"${days.preview}" is not a day in the schedule`);
+
 // pool.json: places drafted ahead of time. Each is checked like a place in a day.
 const poolFile = path.join(root, 'pool.json');
 const pool = fs.existsSync(poolFile) ? JSON.parse(fs.readFileSync(poolFile, 'utf8')).places || [] : [];
