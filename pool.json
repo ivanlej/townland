@@ -1,19 +1,4 @@
 {
  "note": "Places drafted ahead of time, not yet in any day. Same fields as a place in days.json, plus \"status\": \"draft\" until the owner has read the meaning against the Logainm page (npm run review -- pool), then \"ready\". A ready place can be moved into a day in days.json. npm run check validates this file too.",
- "places": [
-  {
-   "status": "ready",
-   "k": "village",
-   "n": "Ballinamuck",
-   "ga": "Béal Átha na Muc",
-   "m": "ford-mouth of the pigs",
-   "c": "Longford",
-   "la": 53.8656,
-   "lo": -7.7211,
-   "f": "Scene of a bloody battle between Crown forces and rebels in September 1798.",
-   "h": "On 8 September 1798 a French army under General Humbert, with its Irish allies, was beaten here by General Lake. The fight lasted little more than an hour before Humbert surrendered; the French soldiers were later sent home in a prisoner exchange.",
-   "src": "longfordlibrary.ie placenames; Irish Grid N184907",
-   "hs": "en.wikipedia.org/wiki/Battle_of_Ballinamuck; collections.museum.ie/Object/Details/765289"
-  }
- ]
+ "places": []
 }
